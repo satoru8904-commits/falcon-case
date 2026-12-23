@@ -33,23 +33,29 @@ footer{border-top:1px solid #1c2b21;padding:23px 0 34px;color:#718277;font-size:
 </head>
 <body>
 <header><div class="wrap nav">
- <a class="brand" href="#"><span class="bird"><svg class="falcon-mark" viewBox="0 0 160 120" role="img" aria-label="Stylized falcon head mascot" xmlns="http://www.w3.org/2000/svg">
- <defs><linearGradient id="fcFeather" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5fff8"/><stop offset=".52" stop-color="#b9ffd0"/><stop offset="1" stop-color="#38dc78"/></linearGradient></defs>
- <path class="falcon-ring" d="M20 48A62 48 0 0 1 130 19M142 54A62 48 0 0 1 48 108" fill="none" stroke="#35f47b" stroke-width="3.5" stroke-linecap="round"/>
- <!-- swept-back crown feathers -->
- <path class="falcon-wing" d="M20 47 3 31 39 36 22 15 61 31 53 5 82 29 103 27 122 42 111 57 90 62 66 55 43 67Z" fill="#20d965" stroke="#baffd0" stroke-width="2" stroke-linejoin="round"/>
- <!-- falcon skull and cheek -->
- <path d="M48 39Q67 27 91 32Q111 34 123 49L143 54 130 63 119 63Q113 81 94 91L69 96 47 83 59 67 47 57Z" fill="#101a14" stroke="url(#fcFeather)" stroke-width="3" stroke-linejoin="round"/>
- <!-- cheek feather cuts -->
- <path d="M48 57 77 48 61 66 91 61 68 80 47 82 58 68Z" fill="#36e878"/>
- <path d="M66 35Q91 30 112 45L126 55 111 56Q97 44 77 47Z" fill="#f0fff5"/>
- <!-- hooked beak -->
- <path d="M113 48 145 54 129 64 122 78 117 65 103 60Z" fill="#f3fff7" stroke="#aaffc7" stroke-width="2" stroke-linejoin="round"/>
- <path d="M128 62 145 54 132 72 119 78Z" fill="#31e875"/>
- <!-- eye socket and eye -->
- <path d="M91 45 111 42 103 55 88 54Z" fill="#36f17a"/>
- <path class="falcon-eye" d="M94 48 107 45 101 53Z" fill="#061008"/>
- <path d="M78 88 58 108 91 96 108 82Z" fill="#16b957"/>
+ <a class="brand" href="#"><span class="bird"><svg class="falcon-mark" viewBox="0 0 160 120" role="img" aria-label="Falcon head esports mascot" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="fcHead" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7fff9"/><stop offset=".55" stop-color="#b9ffd0"/><stop offset="1" stop-color="#25d96b"/></linearGradient>
+  <linearGradient id="fcGreen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7dffab"/><stop offset="1" stop-color="#07963d"/></linearGradient>
+ </defs>
+ <path class="falcon-ring" d="M19 50A62 47 0 0 1 130 19M143 57A62 47 0 0 1 48 108" fill="none" stroke="#35f47b" stroke-width="3.5" stroke-linecap="round"/>
+ <!-- swept feather crest -->
+ <path class="falcon-wing" d="M23 52 5 31 39 38 23 15 59 33 53 7 82 30 101 30 115 42 91 48 67 57 43 70Z" fill="url(#fcGreen)" stroke="#caffda" stroke-width="2" stroke-linejoin="round"/>
+ <path d="M27 61 9 55 43 52 29 42 59 45 48 34 78 42 63 55 47 74Z" fill="#19c85d"/>
+ <!-- main head silhouette: crown, hooked beak, throat and neck -->
+ <path d="M47 40Q64 27 88 31Q109 32 121 47L151 53 136 63 127 63Q122 78 111 87Q97 99 72 96L48 84 59 68 47 58Z" fill="#0b1710" stroke="url(#fcHead)" stroke-width="3.5" stroke-linejoin="round"/>
+ <!-- crown highlight -->
+ <path d="M63 39Q88 31 108 43L124 54 109 53Q94 42 75 48Z" fill="#f3fff7"/>
+ <!-- eye brow and sharp eye -->
+ <path d="M87 47 111 42 103 55 85 55Z" fill="#4df58a"/>
+ <path class="falcon-eye" d="M92 49 106 46 100 53Z" fill="#07130b"/>
+ <!-- unmistakable hooked falcon beak -->
+ <path d="M119 48 151 53 138 61 130 76 124 65 108 59Z" fill="#f6fff8" stroke="#d4ffe1" stroke-width="2" stroke-linejoin="round"/>
+ <path d="M139 61 151 53 139 70 130 76 132 65Z" fill="#26d96a"/>
+ <!-- cheek and neck feathers -->
+ <path d="M60 63 85 57 70 73 96 67 78 86 55 83Z" fill="#35e878"/>
+ <path d="M77 88 57 109 91 98 111 83 99 101Z" fill="#0fbd55"/>
+ <path d="M44 74 27 91 55 84Z" fill="#57f58b"/>
 </svg></span><span>FALCON<small>CASE</small></span></a>
  <nav class="links"><a href="#cases">Кейсы</a><a href="#drops">Топ дропы</a><a href="#about">О проекте</a></nav>
  <div class="right"><button class="steam" onclick="steamInfo()">◉ ВОЙТИ ЧЕРЕЗ STEAM</button><button class="menu" aria-label="Меню" onclick="document.querySelector('.links').classList.toggle('mobile-open')">☰</button></div>
@@ -57,23 +63,29 @@ footer{border-top:1px solid #1c2b21;padding:23px 0 34px;color:#718277;font-size:
 <main class="wrap">
  <section class="hero">
   <div><div class="eyebrow">PRECISION. CHANCE. REWARD.</div><h1>ОТКРОЙ СВОЙ<br><em>FALCON DROP.</em></h1><p class="lead">Твоя территория редких находок. Выбирай кейс, изучай содержимое и следи за новыми коллекциями.</p><div class="actions"><a class="primary" href="#cases">СМОТРЕТЬ КЕЙСЫ ↗</a><a class="secondary" href="#about">КАК ЭТО РАБОТАЕТ</a></div></div>
-  <div class="hero-art"><div class="art-index">FC / 001 — DROP SYSTEM</div><div class="crate"><div class="falcon"><svg class="falcon-mark" viewBox="0 0 160 120" role="img" aria-label="Stylized falcon head mascot" xmlns="http://www.w3.org/2000/svg">
- <defs><linearGradient id="fcFeather" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5fff8"/><stop offset=".52" stop-color="#b9ffd0"/><stop offset="1" stop-color="#38dc78"/></linearGradient></defs>
- <path class="falcon-ring" d="M20 48A62 48 0 0 1 130 19M142 54A62 48 0 0 1 48 108" fill="none" stroke="#35f47b" stroke-width="3.5" stroke-linecap="round"/>
- <!-- swept-back crown feathers -->
- <path class="falcon-wing" d="M20 47 3 31 39 36 22 15 61 31 53 5 82 29 103 27 122 42 111 57 90 62 66 55 43 67Z" fill="#20d965" stroke="#baffd0" stroke-width="2" stroke-linejoin="round"/>
- <!-- falcon skull and cheek -->
- <path d="M48 39Q67 27 91 32Q111 34 123 49L143 54 130 63 119 63Q113 81 94 91L69 96 47 83 59 67 47 57Z" fill="#101a14" stroke="url(#fcFeather)" stroke-width="3" stroke-linejoin="round"/>
- <!-- cheek feather cuts -->
- <path d="M48 57 77 48 61 66 91 61 68 80 47 82 58 68Z" fill="#36e878"/>
- <path d="M66 35Q91 30 112 45L126 55 111 56Q97 44 77 47Z" fill="#f0fff5"/>
- <!-- hooked beak -->
- <path d="M113 48 145 54 129 64 122 78 117 65 103 60Z" fill="#f3fff7" stroke="#aaffc7" stroke-width="2" stroke-linejoin="round"/>
- <path d="M128 62 145 54 132 72 119 78Z" fill="#31e875"/>
- <!-- eye socket and eye -->
- <path d="M91 45 111 42 103 55 88 54Z" fill="#36f17a"/>
- <path class="falcon-eye" d="M94 48 107 45 101 53Z" fill="#061008"/>
- <path d="M78 88 58 108 91 96 108 82Z" fill="#16b957"/>
+  <div class="hero-art"><div class="art-index">FC / 001 — DROP SYSTEM</div><div class="crate"><div class="falcon"><svg class="falcon-mark" viewBox="0 0 160 120" role="img" aria-label="Falcon head esports mascot" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="fcHead" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7fff9"/><stop offset=".55" stop-color="#b9ffd0"/><stop offset="1" stop-color="#25d96b"/></linearGradient>
+  <linearGradient id="fcGreen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7dffab"/><stop offset="1" stop-color="#07963d"/></linearGradient>
+ </defs>
+ <path class="falcon-ring" d="M19 50A62 47 0 0 1 130 19M143 57A62 47 0 0 1 48 108" fill="none" stroke="#35f47b" stroke-width="3.5" stroke-linecap="round"/>
+ <!-- swept feather crest -->
+ <path class="falcon-wing" d="M23 52 5 31 39 38 23 15 59 33 53 7 82 30 101 30 115 42 91 48 67 57 43 70Z" fill="url(#fcGreen)" stroke="#caffda" stroke-width="2" stroke-linejoin="round"/>
+ <path d="M27 61 9 55 43 52 29 42 59 45 48 34 78 42 63 55 47 74Z" fill="#19c85d"/>
+ <!-- main head silhouette: crown, hooked beak, throat and neck -->
+ <path d="M47 40Q64 27 88 31Q109 32 121 47L151 53 136 63 127 63Q122 78 111 87Q97 99 72 96L48 84 59 68 47 58Z" fill="#0b1710" stroke="url(#fcHead)" stroke-width="3.5" stroke-linejoin="round"/>
+ <!-- crown highlight -->
+ <path d="M63 39Q88 31 108 43L124 54 109 53Q94 42 75 48Z" fill="#f3fff7"/>
+ <!-- eye brow and sharp eye -->
+ <path d="M87 47 111 42 103 55 85 55Z" fill="#4df58a"/>
+ <path class="falcon-eye" d="M92 49 106 46 100 53Z" fill="#07130b"/>
+ <!-- unmistakable hooked falcon beak -->
+ <path d="M119 48 151 53 138 61 130 76 124 65 108 59Z" fill="#f6fff8" stroke="#d4ffe1" stroke-width="2" stroke-linejoin="round"/>
+ <path d="M139 61 151 53 139 70 130 76 132 65Z" fill="#26d96a"/>
+ <!-- cheek and neck feathers -->
+ <path d="M60 63 85 57 70 73 96 67 78 86 55 83Z" fill="#35e878"/>
+ <path d="M77 88 57 109 91 98 111 83 99 101Z" fill="#0fbd55"/>
+ <path d="M44 74 27 91 55 84Z" fill="#57f58b"/>
 </svg></div></div><div class="art-tag">FALCON SERIES · EST. 2026</div></div>
  </section>
  <section id="cases"><div class="section-head"><div><h2>Выбери свой кейс</h2><p>Коллекция FALCON CASE</p></div><span class="eyebrow">01 / CASES</span></div>
