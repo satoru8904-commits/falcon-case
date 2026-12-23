@@ -1,35 +1,46 @@
--- FALCON CASE initial Supabase schema
--- Run in Supabase SQL Editor. This creates profiles and a transaction ledger.
+-- FALCON CASE database schema. Run in Supabase SQL Editor.
 create table if not exists public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  email text,
-  balance_kopecks bigint not null default 0 check (balance_kopecks >= 0),
-  created_at timestamptz not null default now()
+ steam_id text primary key check (steam_id ~ '^[0-9]{17}$'),
+ display_name text,
+ email text,
+ balance_kopecks bigint not null default 0 check(balance_kopecks>=0),
+ created_at timestamptz not null default now()
 );
-create table if not exists public.wallet_ledger (
-  id bigint generated always as identity primary key,
-  user_id uuid not null references auth.users(id) on delete cascade,
-  amount_kopecks bigint not null check (amount_kopecks <> 0),
-  reason text not null,
-  reference text,
-  created_at timestamptz not null default now()
+create table if not exists public.items (
+ id bigint generated always as identity primary key,
+ name text not null,
+ image_url text,
+ market_price_kopecks bigint not null check(market_price_kopecks>=0),
+ active boolean not null default true
+);
+create table if not exists public.inventory (
+ id bigint generated always as identity primary key,
+ steam_id text not null references public.profiles(steam_id),
+ item_id bigint not null references public.items(id),
+ source text not null,
+ status text not null default 'available' check(status in('available','locked','withdrawn','consumed')),
+ created_at timestamptz not null default now()
+);
+create table if not exists public.wallet_transactions (
+ id bigint generated always as identity primary key,
+ steam_id text not null references public.profiles(steam_id),
+ amount_kopecks bigint not null check(amount_kopecks<>0),
+ kind text not null,
+ reference text,
+ created_at timestamptz not null default now()
+);
+create table if not exists public.upgrade_attempts (
+ id bigint generated always as identity primary key,
+ steam_id text not null references public.profiles(steam_id),
+ input_inventory_id bigint references public.inventory(id),
+ target_item_id bigint references public.items(id),
+ chance numeric(7,4) not null check(chance between 0 and 100),
+ result text not null check(result in('success','failed')),
+ created_at timestamptz not null default now()
 );
 alter table public.profiles enable row level security;
-alter table public.wallet_ledger enable row level security;
-create policy "Users can read own profile" on public.profiles for select using (auth.uid() = id);
-create policy "Users can read own ledger" on public.wallet_ledger for select using (auth.uid() = user_id);
--- No client-side insert/update policies: balance changes must be made by trusted server code only.
-create or replace function public.create_profile_for_new_user()
-returns trigger language plpgsql security definer set search_path = public
-as $$
-begin
-  insert into public.profiles(id,email) values(new.id,new.email)
-  on conflict (id) do update set email=excluded.email;
-  return new;
-end;
-$$;
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users
-for each row execute procedure public.create_profile_for_new_user();
--- IMPORTANT: Do not add a client-callable balance credit or upgrade RPC.
--- Implement deposits, item ownership, and upgrade RNG in trusted server-side functions only.
+alter table public.items enable row level security;
+alter table public.inventory enable row level security;
+alter table public.wallet_transactions enable row level security;
+alter table public.upgrade_attempts enable row level security;
+-- No anon/authenticated policies: access only through trusted server functions.
