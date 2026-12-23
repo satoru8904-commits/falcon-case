@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
   viewBox="0 0 1312 1312" role="img" aria-labelledby="title desc">
   <title id="title">FALCON CASE — animated falcon</title>
-  <desc id="desc">The approved detailed silver and neon-green falcon artwork. A green halo rotates continuously and the falcon blinks naturally every ten seconds.</desc>
+  <desc id="desc">The approved detailed silver and neon-green falcon artwork. A green halo rotates continuously and the falcon blinks naturally every seven seconds.</desc>
   <defs>
     <filter id="haloGlow" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="8" result="b"/>
@@ -14,7 +14,7 @@
   </defs>
   <style>
     .halo { transform-origin:656px 656px; animation:orbit 8s linear infinite; }
-    .blink-lid { transform-box:view-box; transform-origin:878px 318px; animation:blink 10s linear infinite; }
+    .blink-lid { transform-box:view-box; transform-origin:878px 318px; animation:blink 7s linear infinite; }
     @keyframes orbit { to { transform:rotate(360deg); } }
     @keyframes blink {
       0%, 48%, 51%, 100% { transform:scaleY(0); opacity:0; }
