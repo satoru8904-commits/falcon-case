@@ -21,7 +21,7 @@ footer{border-top:1px solid #1c2b21;padding:23px 0 34px;color:#718277;font-size:
 .falcon-eye{animation:falcon-eye 2.8s ease-in-out infinite}
 .falcon-scan{animation:falcon-scan 3.2s ease-in-out infinite}
 .bird{animation:falcon-glow 3s ease-in-out infinite}
-@keyframes falcon-wingbeat{0%,100%{transform:translateY(0) scaleY(1)}45%{transform:translateY(-3px) scaleY(.94)}65%{transform:translateY(1px) scaleY(1.02)}}
+@keyframes falcon-wingbeat{0%,100%{transform:translateY(0) scaleY(1)}45%{transform:translateY(-3px) scaleY(.92)}65%{transform:translateY(1px) scaleY(1.03)}}45%{transform:translateY(-3px) scaleY(.94)}65%{transform:translateY(1px) scaleY(1.02)}}
 @keyframes falcon-eye{0%,35%,100%{opacity:1}42%,48%{opacity:.18}55%{opacity:1}}
 @keyframes falcon-scan{0%,12%{opacity:0;stroke-dasharray:110;stroke-dashoffset:110}35%{opacity:.9;stroke-dashoffset:0}52%,100%{opacity:0;stroke-dashoffset:-110}}
 @keyframes falcon-glow{0%,100%{box-shadow:0 0 18px #39f17a22}50%{box-shadow:0 0 30px #39f17a66}}
@@ -31,14 +31,14 @@ footer{border-top:1px solid #1c2b21;padding:23px 0 34px;color:#718277;font-size:
 </head>
 <body>
 <header><div class="wrap nav">
- <a class="brand" href="#"><span class="bird"><svg class="falcon-mark" viewBox="0 0 120 100" role="img" aria-label="Animated Falcon emblem" xmlns="http://www.w3.org/2000/svg">
- <defs><linearGradient id="falconMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#effff3"/><stop offset=".48" stop-color="#7bffab"/><stop offset="1" stop-color="#16a84e"/></linearGradient></defs>
- <path class="falcon-wing" d="M8 31 76 5 58 29 111 20 75 49 105 48 60 73 27 66 47 48Z" fill="url(#falconMetal)" stroke="#d9ffe5" stroke-width="1.4" stroke-linejoin="round"/>
- <path d="m49 43 28-10-13 20 26 1-35 24-23-9 15-13Z" fill="#07140b" stroke="#72ffa5" stroke-width="2" stroke-linejoin="round"/>
- <path d="m65 44 18-7-10 13Z" fill="#dffff0"/>
- <path d="m51 69-14 18 25-9 17-12Z" fill="#37dc73"/>
- <path class="falcon-scan" d="M14 82 91 18" stroke="#dffff0" stroke-width="2" stroke-linecap="round" opacity=".0"/>
- <circle class="falcon-eye" cx="70" cy="43" r="3" fill="#fff"/>
+ <a class="brand" href="#"><span class="bird"><svg class="falcon-mark" viewBox="0 0 120 100" role="img" aria-label="FALCON CASE stylized falcon emblem" xmlns="http://www.w3.org/2000/svg">
+ <defs><linearGradient id="fcGreen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b7ffd0"/><stop offset=".45" stop-color="#54f58b"/><stop offset="1" stop-color="#07963c"/></linearGradient></defs>
+ <path class="falcon-ring" d="M15 37Q30 4 73 7M83 12Q111 27 111 54M104 76Q78 103 43 91" fill="none" stroke="#31ef72" stroke-width="3.5" stroke-linecap="round"/>
+ <path class="falcon-wing" d="M9 37 52 20 43 34 83 26 65 43 101 44 70 58 91 62 57 78 30 70 47 54 15 61Z" fill="url(#fcGreen)" stroke="#caffdc" stroke-width="1.5" stroke-linejoin="round"/>
+ <path d="m42 45 31-9-15 17 27 2-32 20-22-8 18-14Z" fill="#07140b" stroke="#d9ffe5" stroke-width="2" stroke-linejoin="round"/>
+ <path d="m66 47 15-5-9 11Z" fill="#f4fff7"/>
+ <path class="falcon-eye" d="m68 49 8-2-5 5Z" fill="#07140b"/>
+ <path d="m45 69-14 17 26-10 16-11Z" fill="#20c95d"/>
 </svg></span><span>FALCON<small>CASE</small></span></a>
  <nav class="links"><a href="#cases">Кейсы</a><a href="#drops">Топ дропы</a><a href="#about">О проекте</a></nav>
  <div class="right"><button class="steam" onclick="steamInfo()">◉ ВОЙТИ ЧЕРЕЗ STEAM</button><button class="menu" aria-label="Меню" onclick="document.querySelector('.links').classList.toggle('mobile-open')">☰</button></div>
