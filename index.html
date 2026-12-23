@@ -15,18 +15,20 @@ header{height:76px;border-bottom:1px solid #1c2b21;background:#080d09d9;backdrop
 .strip{margin:34px 0 60px;border:1px solid #25382b;background:#0d150f;border-radius:17px;padding:18px 20px;display:flex;justify-content:space-between;gap:18px;align-items:center}.strip strong{font-size:14px}.strip span{color:var(--muted);font-size:12px}.strip .dot{color:var(--green);margin-right:7px}
 footer{border-top:1px solid #1c2b21;padding:23px 0 34px;color:#718277;font-size:11px}.foot{display:flex;justify-content:space-between;gap:15px}
 .modal{position:fixed;inset:0;background:#020503d9;backdrop-filter:blur(9px);z-index:10;display:none;place-items:center;padding:18px}.modal.show{display:grid}.dialog{width:min(460px,100%);background:#101912;border:1px solid #3b6747;border-radius:20px;padding:22px;box-shadow:0 20px 90px #000b}.dialog-top{display:flex;justify-content:space-between;align-items:center}.x{background:none;border:0;color:#9eb0a3;font-size:22px}.roulette{height:116px;margin:20px 0;border-radius:12px;background:linear-gradient(90deg,#14241a,#1c3825,#14241a);border:1px solid #31583c;display:grid;place-items:center;text-align:center}.roulette b{font-size:20px;color:var(--green)}.dialog small{color:#8fa296}.dialog .primary{width:100%;margin-top:16px}
-.falcon-mark{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 12px #54f58b66);animation:falcon-hover 2.4s ease-in-out infinite}
+.falcon-mark{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 12px #54f58b66);animation:falcon-hover 4.8s ease-in-out infinite}
 .bird .falcon-mark{width:34px;height:34px}.crate .falcon-mark{width:145px;height:130px}
-.falcon-wing{transform-box:fill-box;transform-origin:50% 55%;animation:falcon-wingbeat .72s ease-in-out infinite alternate}
-.falcon-ring{transform-box:fill-box;transform-origin:center;stroke-dasharray:55 18;animation:falcon-orbit 5s linear infinite}
-.falcon-eye{transform-box:fill-box;transform-origin:center;animation:falcon-blink 3.4s ease-in-out infinite}
-.bird{animation:falcon-glow 2s ease-in-out infinite}
-@keyframes falcon-hover{0%,100%{transform:translateY(2px) rotate(-2deg) scale(1)}50%{transform:translateY(-5px) rotate(2deg) scale(1.04)}}
-@keyframes falcon-wingbeat{from{transform:rotate(-8deg) scaleY(.82)}to{transform:rotate(8deg) scaleY(1.12)}}
+.falcon-wing{transform-box:fill-box;transform-origin:50% 55%;animation:falcon-wingbeat 2.8s ease-in-out infinite alternate}
+.falcon-ring{transform-box:fill-box;transform-origin:90px 75px;stroke-dasharray:55 18;animation:falcon-orbit 5s linear infinite}
+.falcon-eye{transform-box:fill-box;transform-origin:center;animation:falcon-blink 10s linear infinite}
+.falcon-beak{transform-box:fill-box;transform-origin:8% 0%;animation:falcon-beak-open 15s ease-in-out infinite}
+.bird{animation:falcon-glow 4s ease-in-out infinite}
+@keyframes falcon-hover{0%,100%{transform:translateY(1px) rotate(-.6deg)}50%{transform:translateY(-2px) rotate(.6deg)}}
+@keyframes falcon-wingbeat{from{transform:rotate(-2deg) scaleY(.98)}to{transform:rotate(2deg) scaleY(1.02)}}
 @keyframes falcon-orbit{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-@keyframes falcon-blink{0%,42%,46%,100%{transform:scaleY(1);opacity:1}44%{transform:scaleY(.08);opacity:.45}}
-@keyframes falcon-glow{0%,100%{box-shadow:0 0 14px #39f17a22}50%{box-shadow:0 0 34px #39f17a88}}
-@media(prefers-reduced-motion:reduce){.falcon-mark,.falcon-wing,.falcon-ring,.falcon-eye,.bird{animation:none}}
+@keyframes falcon-blink{0%,48%,51%,100%{transform:scaleY(1);opacity:1}49%,50%{transform:scaleY(.08);opacity:.45}}
+@keyframes falcon-beak-open{0%,72%,76%,100%{transform:rotate(0deg)}73%,75%{transform:rotate(12deg)}}
+@keyframes falcon-glow{0%,100%{box-shadow:0 0 14px #39f17a22}50%{box-shadow:0 0 22px #39f17a44}}
+@media(prefers-reduced-motion:reduce){.falcon-mark,.falcon-wing,.falcon-ring,.falcon-eye,.falcon-beak,.bird{animation:none}}
 .case-visual.start{background:radial-gradient(circle at 50% 55%,#673719,#17130f 68%)}.case-visual.elite{background:radial-gradient(circle at 50% 55%,#244d68,#10171d 68%)}.case-visual.pro{background:radial-gradient(circle at 50% 55%,#522879,#171020 68%)}.case-visual.vip{background:radial-gradient(circle at 50% 55%,#68242a,#1b1012 68%)}.case-visual.start .case-box{color:#ffad54;filter:drop-shadow(0 0 16px #ff7b28)}.case-visual.elite .case-box{color:#a8e6ff;filter:drop-shadow(0 0 16px #63cfff)}.case-visual.pro .case-box{color:#d6a1ff;filter:drop-shadow(0 0 16px #a855f7)}.case-visual.vip .case-box{color:#ff7785;filter:drop-shadow(0 0 16px #ff304f)}.case-visual.start:before,.case-visual.elite:before,.case-visual.pro:before,.case-visual.vip:before{content:"";position:absolute;inset:13px;border:1px solid currentColor;border-radius:10px;opacity:.23}.case-visual.start{color:#ffad54}.case-visual.elite{color:#a8e6ff}.case-visual.pro{color:#d6a1ff}.case-visual.vip{color:#ff7785}@media(max-width:760px){header{height:66px}.links{display:none}.menu{display:block}.steam{padding:9px 11px}.hero{padding:34px 0 20px;grid-template-columns:1fr;gap:22px}.hero h1{font-size:49px}.hero-art{min-height:235px}.crate{width:175px;height:135px}.falcon{font-size:60px}.cases{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.case{padding:10px}.case-visual{height:116px}.case-box{font-size:51px}.section-head h2{font-size:20px}.strip{align-items:flex-start;flex-direction:column;margin-bottom:38px}.foot{flex-direction:column}.right{gap:7px}}
 @media(max-width:360px){.hero h1{font-size:42px}.steam{font-size:10px}.case-visual{height:100px}}
 </style>
@@ -48,7 +50,7 @@ footer{border-top:1px solid #1c2b21;padding:23px 0 34px;color:#718277;font-size:
  <path class="falcon-eye" d="M101 52 115 49 108 57Z" fill="#07130b"/>
  <!-- hooked beak -->
  <path d="M134 52 164 59 150 69 141 85 136 70 121 64Z" fill="#f6fff8" stroke="#d4ffe1" stroke-width="2" stroke-linejoin="round"/>
- <path d="M151 69 164 59 151 78 141 85 143 72Z" fill="#26d96a"/>
+ <g class="falcon-beak"><path d="M151 69 164 59 151 78 141 85 143 72Z" fill="#26d96a"/></g>
  <!-- full feathered neck: continuous rear contour fills the formerly empty area -->
  <path d="M79 91Q99 98 119 88L137 91Q147 101 151 119L168 139 132 141 113 132 98 146 75 139 57 146 48 132 28 137 37 119 22 111 45 98 61 89Z" fill="url(#fcNeck)" stroke="#caffda" stroke-width="2.8" stroke-linejoin="round"/>
  <!-- overlapping back feathers -->
@@ -79,7 +81,7 @@ footer{border-top:1px solid #1c2b21;padding:23px 0 34px;color:#718277;font-size:
  <path class="falcon-eye" d="M101 52 115 49 108 57Z" fill="#07130b"/>
  <!-- hooked beak -->
  <path d="M134 52 164 59 150 69 141 85 136 70 121 64Z" fill="#f6fff8" stroke="#d4ffe1" stroke-width="2" stroke-linejoin="round"/>
- <path d="M151 69 164 59 151 78 141 85 143 72Z" fill="#26d96a"/>
+ <g class="falcon-beak"><path d="M151 69 164 59 151 78 141 85 143 72Z" fill="#26d96a"/></g>
  <!-- full feathered neck: continuous rear contour fills the formerly empty area -->
  <path d="M79 91Q99 98 119 88L137 91Q147 101 151 119L168 139 132 141 113 132 98 146 75 139 57 146 48 132 28 137 37 119 22 111 45 98 61 89Z" fill="url(#fcNeck)" stroke="#caffda" stroke-width="2.8" stroke-linejoin="round"/>
  <!-- overlapping back feathers -->
