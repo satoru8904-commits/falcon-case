@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">FALCON CASE animated falcon mascot</title>
+  <desc id="desc">A stylized green and white falcon head and feathered neck. The halo rotates continuously, the eye blinks every ten seconds, and the beak opens briefly every fifteen seconds.</desc>
+  <defs>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#baffd0"/>
+      <stop offset=".48" stop-color="#43f184"/>
+      <stop offset="1" stop-color="#079344"/>
+    </linearGradient>
+    <linearGradient id="whiteMetal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".55" stop-color="#dce9e2"/>
+      <stop offset="1" stop-color="#8da99a"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="eyeClip"><path d="M280 174 Q309 157 337 170 Q319 195 287 190Z"/></clipPath>
+  </defs>
+
+  <style>
+    .halo { transform-origin:256px 256px; animation: halo-spin 8s linear infinite; }
+    .halo-glow { filter:url(#glow); }
+    .mascot { transform-origin:256px 260px; animation: idle 5s ease-in-out infinite; }
+    .eye-open { transform-origin:309px 177px; animation: blink 10s linear infinite; }
+    .beak-lower { transform-box: view-box; transform-origin: 338px 207px; animation: beak 15s ease-in-out infinite; }
+    .feather-tip { transform-box: view-box; transform-origin: 220px 300px; animation: feather-sway 4s ease-in-out infinite alternate; }
+    @keyframes halo-spin { to { transform:rotate(360deg); } }
+    @keyframes idle { 0%,100% { transform:translateY(0) rotate(-.35deg); } 50% { transform:translateY(-3px) rotate(.35deg); } }
+    /* One short blink around the 5-second mark of each 10-second cycle. */
+    @keyframes blink {
+      0%,47%,50%,100% { transform:scaleY(1); opacity:1; }
+      48.5%,49.5% { transform:scaleY(.08); opacity:.9; }
+    }
+    /* One restrained beak movement in each 15-second cycle. */
+    @keyframes beak {
+      0%,72%,77%,100% { transform:rotate(0deg); }
+      73%,76% { transform:rotate(7deg); }
+    }
+    @keyframes feather-sway { from { transform:rotate(-.7deg); } to { transform:rotate(.7deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .halo,.mascot,.eye-open,.beak-lower,.feather-tip { animation:none !important; }
+    }
+  </style>
+
+  <!-- Always-moving segmented halo: separate from the mascot animation. -->
+  <g class="halo" fill="none" stroke-linecap="round">
+    <circle cx="256" cy="256" r="214" stroke="#164d31" stroke-width="5" opacity=".7"/>
+    <path class="halo-glow" d="M256 42 A214 214 0 0 1 461 194" stroke="#36f47b" stroke-width="8"/>
+    <path d="M461 194 A214 214 0 0 1 396 424" stroke="#20bd60" stroke-width="5" opacity=".85"/>
+    <path d="M114 416 A214 214 0 0 1 48 256" stroke="#2be878" stroke-width="6" opacity=".75"/>
+    <path d="M53 209 A214 214 0 0 1 165 67" stroke="#8affb2" stroke-width="4" opacity=".8"/>
+  </g>
+
+  <g class="mascot">
+    <!-- Swept-back crown feathers -->
+    <path d="M112 204 56 151 126 166 91 112 166 151 151 91 214 146 252 151 286 180 240 204 188 223Z"
+          fill="url(#green)" stroke="#caffda" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M89 226 42 213 116 198 83 177 157 183 131 151 204 180 169 211 130 243Z"
+          fill="#13c85d" stroke="#8bffb2" stroke-width="3" stroke-linejoin="round"/>
+
+    <!-- Back of head and neck silhouette -->
+    <path d="M158 168 Q214 119 286 139 Q340 151 366 196
+             L440 215 L402 244 L380 240
+             Q371 290 329 320 Q282 354 222 329
+             L174 300 L202 260 L160 232Z"
+          fill="#07140d" stroke="url(#whiteMetal)" stroke-width="8" stroke-linejoin="round"/>
+
+    <!-- Crown highlight -->
+    <path d="M193 164 Q257 127 321 166 L365 207
+             Q321 192 292 178 Q249 157 211 190Z"
+          fill="url(#whiteMetal)"/>
+    <path d="M213 174 Q264 146 315 176" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+
+    <!-- Eye socket and animated eye -->
+    <path d="M269 174 Q311 145 350 169 Q328 205 282 197Z" fill="#42f184"/>
+    <g class="eye-open">
+      <path d="M280 177 Q309 158 339 172 Q318 194 287 190Z" fill="#07140d"/>
+      <ellipse cx="313" cy="177" rx="7" ry="8" fill="#f4fff8"/>
+      <circle cx="315" cy="177" r="4.5" fill="#061009"/>
+      <circle cx="317" cy="174" r="1.8" fill="#ffffff"/>
+    </g>
+
+    <!-- Upper hooked beak -->
+    <path d="M348 188 L451 215 L405 246 L381 284 L368 248 L321 224Z"
+          fill="url(#whiteMetal)" stroke="#f4fff8" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M405 246 L451 215 L414 274 L381 284 L390 254Z"
+          fill="url(#green)" stroke="#baffd0" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M360 216 Q390 218 418 234" fill="none" stroke="#718d7d" stroke-width="5" stroke-linecap="round"/>
+
+    <!-- Lower mandible moves only a little, once per 15 seconds. -->
+    <g class="beak-lower">
+      <path d="M372 249 Q397 257 413 272 L390 290 Q375 281 364 263Z"
+            fill="#20d96b" stroke="#caffda" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M374 254 Q389 261 399 272" fill="none" stroke="#f1fff5" stroke-width="3" stroke-linecap="round"/>
+    </g>
+
+    <!-- Cheek feathers -->
+    <path d="M184 231 Q236 205 286 218 L242 251 L302 242 L252 278 L199 273Z" fill="#2be878"/>
+    <path d="M205 248 L264 230 L233 267 L286 258 L246 291 L191 282Z" fill="url(#whiteMetal)"/>
+    <path d="M178 277 L230 264 L202 302 L250 288 L216 325 L171 304Z" fill="#159e50"/>
+
+    <!-- Full, layered neck and shoulder -->
+    <path d="M224 315 Q276 340 328 307
+             Q365 326 381 373 L435 431
+             L356 425 L323 402 L292 454
+             L246 429 L208 463 L190 420
+             L139 438 L160 390 L116 386
+             L170 344Z"
+          fill="url(#green)" stroke="#baffd0" stroke-width="6" stroke-linejoin="round"/>
+    <g class="feather-tip">
+      <path d="M222 324 L278 341 L238 382 L303 366 L267 418 L216 401 L188 439 L178 389Z"
+            fill="#f1fff6"/>
+      <path d="M286 329 L337 329 L310 372 L365 365 L331 407 L286 391 L258 431 L253 390Z"
+            fill="#118d47"/>
+      <path d="M180 349 L225 361 L187 394 L157 424 L151 385Z"
+            fill="#42ef80"/>
+      <path d="M343 350 L383 382 L405 420 L365 398Z"
+            fill="#0b7839"/>
+    </g>
+    <path d="M146 401 L124 425 L165 413Z" fill="#eafff0"/>
+  </g>
+</svg>
