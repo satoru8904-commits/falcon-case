@@ -15,20 +15,46 @@ header{height:76px;border-bottom:1px solid #1c2b21;background:#080d09d9;backdrop
 .strip{margin:34px 0 60px;border:1px solid #25382b;background:#0d150f;border-radius:17px;padding:18px 20px;display:flex;justify-content:space-between;gap:18px;align-items:center}.strip strong{font-size:14px}.strip span{color:var(--muted);font-size:12px}.strip .dot{color:var(--green);margin-right:7px}
 footer{border-top:1px solid #1c2b21;padding:23px 0 34px;color:#718277;font-size:11px}.foot{display:flex;justify-content:space-between;gap:15px}
 .modal{position:fixed;inset:0;background:#020503d9;backdrop-filter:blur(9px);z-index:10;display:none;place-items:center;padding:18px}.modal.show{display:grid}.dialog{width:min(460px,100%);background:#101912;border:1px solid #3b6747;border-radius:20px;padding:22px;box-shadow:0 20px 90px #000b}.dialog-top{display:flex;justify-content:space-between;align-items:center}.x{background:none;border:0;color:#9eb0a3;font-size:22px}.roulette{height:116px;margin:20px 0;border-radius:12px;background:linear-gradient(90deg,#14241a,#1c3825,#14241a);border:1px solid #31583c;display:grid;place-items:center;text-align:center}.roulette b{font-size:20px;color:var(--green)}.dialog small{color:#8fa296}.dialog .primary{width:100%;margin-top:16px}
-.falcon-image{display:block;width:100%;height:100%;object-fit:contain;object-position:center;filter:drop-shadow(0 0 12px #54f58b66)}.bird .falcon-image{width:30px;height:30px}.crate .falcon-image{width:145px;height:130px}.case-visual.start{background:radial-gradient(circle at 50% 55%,#673719,#17130f 68%)}.case-visual.elite{background:radial-gradient(circle at 50% 55%,#244d68,#10171d 68%)}.case-visual.pro{background:radial-gradient(circle at 50% 55%,#522879,#171020 68%)}.case-visual.vip{background:radial-gradient(circle at 50% 55%,#68242a,#1b1012 68%)}.case-visual.start .case-box{color:#ffad54;filter:drop-shadow(0 0 16px #ff7b28)}.case-visual.elite .case-box{color:#a8e6ff;filter:drop-shadow(0 0 16px #63cfff)}.case-visual.pro .case-box{color:#d6a1ff;filter:drop-shadow(0 0 16px #a855f7)}.case-visual.vip .case-box{color:#ff7785;filter:drop-shadow(0 0 16px #ff304f)}.case-visual.start:before,.case-visual.elite:before,.case-visual.pro:before,.case-visual.vip:before{content:"";position:absolute;inset:13px;border:1px solid currentColor;border-radius:10px;opacity:.23}.case-visual.start{color:#ffad54}.case-visual.elite{color:#a8e6ff}.case-visual.pro{color:#d6a1ff}.case-visual.vip{color:#ff7785}@media(max-width:760px){header{height:66px}.links{display:none}.menu{display:block}.steam{padding:9px 11px}.hero{padding:34px 0 20px;grid-template-columns:1fr;gap:22px}.hero h1{font-size:49px}.hero-art{min-height:235px}.crate{width:175px;height:135px}.falcon{font-size:60px}.cases{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.case{padding:10px}.case-visual{height:116px}.case-box{font-size:51px}.section-head h2{font-size:20px}.strip{align-items:flex-start;flex-direction:column;margin-bottom:38px}.foot{flex-direction:column}.right{gap:7px}}
+.falcon-mark{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 12px #54f58b66)}
+.bird .falcon-mark{width:34px;height:34px}.crate .falcon-mark{width:145px;height:130px}
+.falcon-wing{transform-origin:60px 50px;animation:falcon-wingbeat 2.8s ease-in-out infinite}
+.falcon-eye{animation:falcon-eye 2.8s ease-in-out infinite}
+.falcon-scan{animation:falcon-scan 3.2s ease-in-out infinite}
+.bird{animation:falcon-glow 3s ease-in-out infinite}
+@keyframes falcon-wingbeat{0%,100%{transform:translateY(0) scaleY(1)}45%{transform:translateY(-3px) scaleY(.94)}65%{transform:translateY(1px) scaleY(1.02)}}
+@keyframes falcon-eye{0%,35%,100%{opacity:1}42%,48%{opacity:.18}55%{opacity:1}}
+@keyframes falcon-scan{0%,12%{opacity:0;stroke-dasharray:110;stroke-dashoffset:110}35%{opacity:.9;stroke-dashoffset:0}52%,100%{opacity:0;stroke-dashoffset:-110}}
+@keyframes falcon-glow{0%,100%{box-shadow:0 0 18px #39f17a22}50%{box-shadow:0 0 30px #39f17a66}}
+@media(prefers-reduced-motion:reduce){.falcon-wing,.falcon-eye,.falcon-scan,.bird{animation:none}}.case-visual.start{background:radial-gradient(circle at 50% 55%,#673719,#17130f 68%)}.case-visual.elite{background:radial-gradient(circle at 50% 55%,#244d68,#10171d 68%)}.case-visual.pro{background:radial-gradient(circle at 50% 55%,#522879,#171020 68%)}.case-visual.vip{background:radial-gradient(circle at 50% 55%,#68242a,#1b1012 68%)}.case-visual.start .case-box{color:#ffad54;filter:drop-shadow(0 0 16px #ff7b28)}.case-visual.elite .case-box{color:#a8e6ff;filter:drop-shadow(0 0 16px #63cfff)}.case-visual.pro .case-box{color:#d6a1ff;filter:drop-shadow(0 0 16px #a855f7)}.case-visual.vip .case-box{color:#ff7785;filter:drop-shadow(0 0 16px #ff304f)}.case-visual.start:before,.case-visual.elite:before,.case-visual.pro:before,.case-visual.vip:before{content:"";position:absolute;inset:13px;border:1px solid currentColor;border-radius:10px;opacity:.23}.case-visual.start{color:#ffad54}.case-visual.elite{color:#a8e6ff}.case-visual.pro{color:#d6a1ff}.case-visual.vip{color:#ff7785}@media(max-width:760px){header{height:66px}.links{display:none}.menu{display:block}.steam{padding:9px 11px}.hero{padding:34px 0 20px;grid-template-columns:1fr;gap:22px}.hero h1{font-size:49px}.hero-art{min-height:235px}.crate{width:175px;height:135px}.falcon{font-size:60px}.cases{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.case{padding:10px}.case-visual{height:116px}.case-box{font-size:51px}.section-head h2{font-size:20px}.strip{align-items:flex-start;flex-direction:column;margin-bottom:38px}.foot{flex-direction:column}.right{gap:7px}}
 @media(max-width:360px){.hero h1{font-size:42px}.steam{font-size:10px}.case-visual{height:100px}}
 </style>
 </head>
 <body>
 <header><div class="wrap nav">
- <a class="brand" href="#"><span class="bird"><img class="falcon-image" src="./falcon-logo-tiny.jpg" alt="FALCON CASE falcon logo"></span><span>FALCON<small>CASE</small></span></a>
+ <a class="brand" href="#"><span class="bird"><svg class="falcon-mark" viewBox="0 0 120 100" role="img" aria-label="Animated Falcon emblem" xmlns="http://www.w3.org/2000/svg">
+ <defs><linearGradient id="falconMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#effff3"/><stop offset=".48" stop-color="#7bffab"/><stop offset="1" stop-color="#16a84e"/></linearGradient></defs>
+ <path class="falcon-wing" d="M8 31 76 5 58 29 111 20 75 49 105 48 60 73 27 66 47 48Z" fill="url(#falconMetal)" stroke="#d9ffe5" stroke-width="1.4" stroke-linejoin="round"/>
+ <path d="m49 43 28-10-13 20 26 1-35 24-23-9 15-13Z" fill="#07140b" stroke="#72ffa5" stroke-width="2" stroke-linejoin="round"/>
+ <path d="m65 44 18-7-10 13Z" fill="#dffff0"/>
+ <path d="m51 69-14 18 25-9 17-12Z" fill="#37dc73"/>
+ <path class="falcon-scan" d="M14 82 91 18" stroke="#dffff0" stroke-width="2" stroke-linecap="round" opacity=".0"/>
+ <circle class="falcon-eye" cx="70" cy="43" r="3" fill="#fff"/>
+</svg></span><span>FALCON<small>CASE</small></span></a>
  <nav class="links"><a href="#cases">Кейсы</a><a href="#drops">Топ дропы</a><a href="#about">О проекте</a></nav>
  <div class="right"><button class="steam" onclick="steamInfo()">◉ ВОЙТИ ЧЕРЕЗ STEAM</button><button class="menu" aria-label="Меню" onclick="document.querySelector('.links').classList.toggle('mobile-open')">☰</button></div>
 </div></header>
 <main class="wrap">
  <section class="hero">
   <div><div class="eyebrow">PRECISION. CHANCE. REWARD.</div><h1>ОТКРОЙ СВОЙ<br><em>FALCON DROP.</em></h1><p class="lead">Твоя территория редких находок. Выбирай кейс, изучай содержимое и следи за новыми коллекциями.</p><div class="actions"><a class="primary" href="#cases">СМОТРЕТЬ КЕЙСЫ ↗</a><a class="secondary" href="#about">КАК ЭТО РАБОТАЕТ</a></div></div>
-  <div class="hero-art"><div class="art-index">FC / 001 — DROP SYSTEM</div><div class="crate"><div class="falcon"><img class="falcon-image" src="./falcon-logo.png" alt="FALCON CASE falcon logo"></div></div><div class="art-tag">FALCON SERIES · EST. 2026</div></div>
+  <div class="hero-art"><div class="art-index">FC / 001 — DROP SYSTEM</div><div class="crate"><div class="falcon"><svg class="falcon-mark" viewBox="0 0 120 100" role="img" aria-label="Animated Falcon emblem" xmlns="http://www.w3.org/2000/svg">
+ <defs><linearGradient id="falconMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#effff3"/><stop offset=".48" stop-color="#7bffab"/><stop offset="1" stop-color="#16a84e"/></linearGradient></defs>
+ <path class="falcon-wing" d="M8 31 76 5 58 29 111 20 75 49 105 48 60 73 27 66 47 48Z" fill="url(#falconMetal)" stroke="#d9ffe5" stroke-width="1.4" stroke-linejoin="round"/>
+ <path d="m49 43 28-10-13 20 26 1-35 24-23-9 15-13Z" fill="#07140b" stroke="#72ffa5" stroke-width="2" stroke-linejoin="round"/>
+ <path d="m65 44 18-7-10 13Z" fill="#dffff0"/>
+ <path d="m51 69-14 18 25-9 17-12Z" fill="#37dc73"/>
+ <path class="falcon-scan" d="M14 82 91 18" stroke="#dffff0" stroke-width="2" stroke-linecap="round" opacity=".0"/>
+ <circle class="falcon-eye" cx="70" cy="43" r="3" fill="#fff"/>
+</svg></div></div><div class="art-tag">FALCON SERIES · EST. 2026</div></div>
  </section>
  <section id="cases"><div class="section-head"><div><h2>Выбери свой кейс</h2><p>Коллекция FALCON CASE</p></div><span class="eyebrow">01 / CASES</span></div>
  <div class="cases">
