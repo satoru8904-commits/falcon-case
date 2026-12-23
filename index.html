@@ -35,62 +35,14 @@ footer{border-top:1px solid #1c2b21;padding:23px 0 34px;color:#718277;font-size:
 </head>
 <body>
 <header><div class="wrap nav">
- <a class="brand" href="#"><span class="bird"><svg class="falcon-mark" viewBox="0 0 180 150" role="img" aria-label="Illustrated falcon head and feathered neck mascot" xmlns="http://www.w3.org/2000/svg">
- <defs>
-  <linearGradient id="fcHead" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8fff9"/><stop offset=".55" stop-color="#c5ffd8"/><stop offset="1" stop-color="#31db72"/></linearGradient>
-  <linearGradient id="fcNeck" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#83ffad"/><stop offset=".48" stop-color="#25d96a"/><stop offset="1" stop-color="#087d3b"/></linearGradient>
- </defs>
- <path class="falcon-ring" d="M19 56A70 54 0 0 1 145 21M158 68A70 54 0 0 1 42 128" fill="none" stroke="#35f47b" stroke-width="3.5" stroke-linecap="round"/>
- <!-- rear crest feathers swept backwards -->
- <path class="falcon-wing" d="M47 47 12 21 50 31 29 8 69 29 62 4 91 29 112 34 124 49 94 55 68 61Z" fill="url(#fcNeck)" stroke="#caffda" stroke-width="2" stroke-linejoin="round"/>
- <!-- broad back of head -->
- <path d="M54 40Q76 25 102 32Q122 35 135 52L164 59 147 69 137 68Q132 85 116 94Q98 104 78 96L58 84 69 68 53 59Z" fill="#0b1710" stroke="url(#fcHead)" stroke-width="3.5" stroke-linejoin="round"/>
- <path d="M70 40Q96 30 119 47L137 59 119 58Q102 43 81 51Z" fill="#f3fff7"/>
- <path d="M96 49 120 45 111 59 93 57Z" fill="#48ef82"/>
- <path class="falcon-eye" d="M101 52 115 49 108 57Z" fill="#07130b"/>
- <!-- hooked beak -->
- <path d="M134 52 164 59 150 69 141 85 136 70 121 64Z" fill="#f6fff8" stroke="#d4ffe1" stroke-width="2" stroke-linejoin="round"/>
- <g class="falcon-beak"><path d="M151 69 164 59 151 78 141 85 143 72Z" fill="#26d96a"/></g>
- <!-- full feathered neck: continuous rear contour fills the formerly empty area -->
- <path d="M79 91Q99 98 119 88L137 91Q147 101 151 119L168 139 132 141 113 132 98 146 75 139 57 146 48 132 28 137 37 119 22 111 45 98 61 89Z" fill="url(#fcNeck)" stroke="#caffda" stroke-width="2.8" stroke-linejoin="round"/>
- <!-- overlapping back feathers -->
- <path d="M77 93 98 99 80 115 108 108 91 130 69 125 58 142 50 126 62 106Z" fill="#eafff0"/>
- <path d="M111 94 130 98 119 114 143 112 128 128 105 122 91 139 88 122Z" fill="#159e4d"/>
- <path d="M57 96 76 105 59 119 48 133 42 119Z" fill="#38e878"/>
- <path d="M132 99 147 110 154 129 139 120Z" fill="#0b8e42"/>
- <path d="M36 117 25 130 47 125Z" fill="#7affaa"/>
-</svg></span><span>FALCON<small>CASE</small></span></a>
+ <a class="brand" href="#"><span class="bird"><img class="falcon-mark" src="./falcon-mascot-animated.svg" alt="Animated FALCON CASE mascot"></span><span>FALCON<small>CASE</small></span></a>
  <nav class="links"><a href="#cases">Кейсы</a><a href="#drops">Топ дропы</a><a href="#about">О проекте</a></nav>
  <div class="right"><button class="steam" onclick="steamInfo()">◉ ВОЙТИ ЧЕРЕЗ STEAM</button><button class="menu" aria-label="Меню" onclick="document.querySelector('.links').classList.toggle('mobile-open')">☰</button></div>
 </div></header>
 <main class="wrap">
  <section class="hero">
   <div><div class="eyebrow">PRECISION. CHANCE. REWARD.</div><h1>ОТКРОЙ СВОЙ<br><em>FALCON DROP.</em></h1><p class="lead">Твоя территория редких находок. Выбирай кейс, изучай содержимое и следи за новыми коллекциями.</p><div class="actions"><a class="primary" href="#cases">СМОТРЕТЬ КЕЙСЫ ↗</a><a class="secondary" href="#about">КАК ЭТО РАБОТАЕТ</a></div></div>
-  <div class="hero-art"><div class="art-index">FC / 001 — DROP SYSTEM</div><div class="crate"><div class="falcon"><svg class="falcon-mark" viewBox="0 0 180 150" role="img" aria-label="Illustrated falcon head and feathered neck mascot" xmlns="http://www.w3.org/2000/svg">
- <defs>
-  <linearGradient id="fcHead" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8fff9"/><stop offset=".55" stop-color="#c5ffd8"/><stop offset="1" stop-color="#31db72"/></linearGradient>
-  <linearGradient id="fcNeck" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#83ffad"/><stop offset=".48" stop-color="#25d96a"/><stop offset="1" stop-color="#087d3b"/></linearGradient>
- </defs>
- <path class="falcon-ring" d="M19 56A70 54 0 0 1 145 21M158 68A70 54 0 0 1 42 128" fill="none" stroke="#35f47b" stroke-width="3.5" stroke-linecap="round"/>
- <!-- rear crest feathers swept backwards -->
- <path class="falcon-wing" d="M47 47 12 21 50 31 29 8 69 29 62 4 91 29 112 34 124 49 94 55 68 61Z" fill="url(#fcNeck)" stroke="#caffda" stroke-width="2" stroke-linejoin="round"/>
- <!-- broad back of head -->
- <path d="M54 40Q76 25 102 32Q122 35 135 52L164 59 147 69 137 68Q132 85 116 94Q98 104 78 96L58 84 69 68 53 59Z" fill="#0b1710" stroke="url(#fcHead)" stroke-width="3.5" stroke-linejoin="round"/>
- <path d="M70 40Q96 30 119 47L137 59 119 58Q102 43 81 51Z" fill="#f3fff7"/>
- <path d="M96 49 120 45 111 59 93 57Z" fill="#48ef82"/>
- <path class="falcon-eye" d="M101 52 115 49 108 57Z" fill="#07130b"/>
- <!-- hooked beak -->
- <path d="M134 52 164 59 150 69 141 85 136 70 121 64Z" fill="#f6fff8" stroke="#d4ffe1" stroke-width="2" stroke-linejoin="round"/>
- <g class="falcon-beak"><path d="M151 69 164 59 151 78 141 85 143 72Z" fill="#26d96a"/></g>
- <!-- full feathered neck: continuous rear contour fills the formerly empty area -->
- <path d="M79 91Q99 98 119 88L137 91Q147 101 151 119L168 139 132 141 113 132 98 146 75 139 57 146 48 132 28 137 37 119 22 111 45 98 61 89Z" fill="url(#fcNeck)" stroke="#caffda" stroke-width="2.8" stroke-linejoin="round"/>
- <!-- overlapping back feathers -->
- <path d="M77 93 98 99 80 115 108 108 91 130 69 125 58 142 50 126 62 106Z" fill="#eafff0"/>
- <path d="M111 94 130 98 119 114 143 112 128 128 105 122 91 139 88 122Z" fill="#159e4d"/>
- <path d="M57 96 76 105 59 119 48 133 42 119Z" fill="#38e878"/>
- <path d="M132 99 147 110 154 129 139 120Z" fill="#0b8e42"/>
- <path d="M36 117 25 130 47 125Z" fill="#7affaa"/>
-</svg></div></div><div class="art-tag">FALCON SERIES · EST. 2026</div></div>
+  <div class="hero-art"><div class="art-index">FC / 001 — DROP SYSTEM</div><div class="crate"><div class="falcon"><img class="falcon-mark" src="./falcon-mascot-animated.svg" alt="Animated FALCON CASE mascot"></div></div><div class="art-tag">FALCON SERIES · EST. 2026</div></div>
  </section>
  <section id="cases"><div class="section-head"><div><h2>Выбери свой кейс</h2><p>Коллекция FALCON CASE</p></div><span class="eyebrow">01 / CASES</span></div>
  <div class="cases">
