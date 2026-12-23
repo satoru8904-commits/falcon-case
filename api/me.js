@@ -1,0 +1,2 @@
+const {readSession,db,json}=require("./_lib");
+module.exports=async function(req,res){try{if(req.method!=="GET")return json(res,405,{error:"Method not allowed"});const session=readSession(req);if(!session)return json(res,401,{authenticated:false});const rows=await db("profiles?steam_id=eq."+encodeURIComponent(session.steamId)+"&select=steam_id,display_name,balance_kopecks,created_at");const profile=rows&&rows[0];if(!profile)return json(res,404,{authenticated:false});return json(res,200,{authenticated:true,profile});}catch(e){return json(res,500,{error:e.message});}};
