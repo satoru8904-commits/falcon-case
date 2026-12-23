@@ -14,7 +14,7 @@
   </defs>
   <style>
     .halo { transform-origin:656px 656px; animation:orbit 8s linear infinite; }
-    .blink-lid { transform-box:view-box; transform-origin:878px 318px; animation:blink 7s linear infinite; }
+    .blink-lid { transform-box:view-box; transform-origin:880px 280px; animation:blink 7s linear infinite; }
     @keyframes orbit { to { transform:rotate(360deg); } }
     @keyframes blink {
       0%, 48%, 51%, 100% { transform:scaleY(0); opacity:0; }
@@ -40,6 +40,6 @@
 
   <!-- A brief eyelid pass overlays the existing eye once per 10-second cycle. -->
   <path class="blink-lid"
-    d="M798 320 Q872 242 958 311 Q927 382 820 382Z"
+    d="M790 280 Q880 198 980 280 Q880 362 790 280Z"
     fill="url(#lid)" stroke="#263d30" stroke-width="5" opacity="0"/>
 </svg>
