@@ -101,6 +101,7 @@ async function playOpeningRoulette(wins){
   const rarity=rarityClass(winner);if(rarity)lane.classList.add(rarity);
   return {lane,track,viewport,cell:track.children[winIndex]};
  });
+ startCaseWhoosh(wins.length);scheduleCaseTicks(wins.length);
  await Promise.all(lanes.map(async({track,viewport,cell})=>{
   const trackRect=track.getBoundingClientRect(),cellRect=cell.getBoundingClientRect();const cellCenter=cellRect.left-trackRect.left+cellRect.width/2;const target=viewport.clientWidth/2-cellCenter;
   track.style.transition='none';track.style.transform='translate3d(0,0,0)';void track.offsetWidth;
