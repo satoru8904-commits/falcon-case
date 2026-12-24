@@ -48,57 +48,57 @@ let wheelRotation=0;
 function animateServerOutcome(result,chance,rollNumber,mode){
  return new Promise(resolve=>{
   const disc=$("wheelDisc"),wheel=$("chanceWheel");
-  wheel.classList.remove("spinning");disc.style.animation="none";disc.style.transition="none";
-  disc.style.transform="rotate("+wheelRotation+"deg)";void disc.offsetWidth;
-  // Map the exact server roll (1..10000) to its own 0.036-degree wheel sector.
-  // With a 10% chance, rolls 1..1000 are green; 1001+ are red.
-  // Therefore roll 1002 must stop just 0.072 degrees beyond the green boundary,
-  // not in the middle of the whole red zone. The server result remains authoritative.
+  // Capture the live angle of the pre-result spinner before removing its CSS animation.
+  // This prevents a visible jump when the server response arrives.
+  let startAngle=wheelRotation;
+  const transform=getComputedStyle(disc).transform;
+  if(transform&&transform!=="none"){
+   const values=transform.match(/matrix\\(([^)]+)\\)/);
+   if(values){
+    const parts=values[1].split(",").map(Number);
+    if(parts.length>=2&&Number.isFinite(parts[0])&&Number.isFinite(parts[1])){
+     startAngle=((Math.atan2(parts[1],parts[0])*180/Math.PI)%360+360)%360;
+    }
+   }
+  }
+  wheel.classList.remove("spinning");
+  disc.style.animation="none";
+  disc.style.transition="none";
+  disc.style.transform="rotate("+startAngle+"deg)";
+  void disc.offsetWidth;
+
+  // Every number occupies one 0.036-degree sector. The pointer must stop
+  // at the exact center of the server's roll sector, not merely inside WIN/LOSE.
   const roll=Math.max(1,Math.min(10000,Math.trunc(Number(rollNumber)||1)));
   const desired=(roll-0.5)*360/10000;
   const target=((360-desired)%360+360)%360;
-  const current=((wheelRotation%360)+360)%360;
-  const alignment=(target-current+360)%360;
-  // Slow mode: longer cinematic spin and soft braking. Fast mode: short,
-  // decisive spin with a crisp stop. Both finish on the identical server sector.
+  const alignment=(target-startAngle%360+360)%360;
   const fast=mode==="fast";
-  const turns=fast?1.05:4.1;
-  const duration=fast?1050:6200;
-  const settleDuration=fast?125:430;
-  // A winning roll lands cleanly on its exact sector: no bounce or overshoot.
-  // A losing roll may make a tiny visual overrun, then return to the exact result.
-  const overshoot=0; // Never overshoot the server-selected number sector.
-  const easing=fast
-   ?"cubic-bezier(.32,.02,.72,.28)"
-   :"cubic-bezier(.08,.68,.12,1)";
-  const settleEasing=fast?"cubic-bezier(.2,.8,.25,1)":"cubic-bezier(.16,.72,.18,1)";
-  const finalAngle=wheelRotation+turns*360+alignment;
-  let done=false,timer,phase="spin";
-  const finish=()=>{
-   if(done)return;done=true;clearTimeout(timer);
-   disc.removeEventListener("transitionend",onEnd);
-   disc.style.transition="none";
-   wheelRotation=((finalAngle%360)+360)%360;
-   disc.style.transform="rotate("+wheelRotation+"deg)";
-   $("wheelPercent").textContent=Number(chance).toFixed(2)+"%";
-   $("wheelCaption").textContent=result==="success"?"WIN":"LOSE";
-   resolve();
+  const turns=fast?1.35:5.2;
+  const duration=fast?1450:5900;
+  const finalAngle=startAngle+turns*360+alignment;
+  const startedAt=performance.now();
+
+  $("wheelPercent").textContent=Number(chance).toFixed(2)+"%";
+  $("wheelCaption").textContent="";
+
+  const frame=now=>{
+   const progress=Math.min(1,Math.max(0,(now-startedAt)/duration));
+   // Quintic ease-out: smooth acceleration into the spin and a long, natural brake.
+   const eased=1-Math.pow(1-progress,5);
+   const angle=startAngle+(finalAngle-startAngle)*eased;
+   disc.style.transform="rotate("+angle+"deg)";
+   if(progress<1){
+    requestAnimationFrame(frame);
+   }else{
+    wheelRotation=((finalAngle%360)+360)%360;
+    disc.style.transform="rotate("+wheelRotation+"deg)";
+    $("wheelPercent").textContent=Number(chance).toFixed(2)+"%";
+    $("wheelCaption").textContent=result==="success"?"WIN":"LOSE";
+    resolve();
+   }
   };
-  const onEnd=e=>{
-   if(e.propertyName!=="transform"||done)return;
-   if(phase==="spin"&&overshoot===0){finish();return;}
-   if(phase==="spin"){
-    phase="settle";
-    disc.style.transition="transform "+settleDuration+"ms "+settleEasing;
-    requestAnimationFrame(()=>{disc.style.transform="rotate("+finalAngle+"deg)";});
-   }else finish();
-  };
-  disc.addEventListener("transitionend",onEnd);
-  timer=setTimeout(finish,duration+settleDuration+1000);
-  requestAnimationFrame(()=>{
-   disc.style.transition="transform "+duration+"ms "+easing;
-   requestAnimationFrame(()=>{disc.style.transform="rotate("+(finalAngle+overshoot)+"deg)";});
-  });
+  requestAnimationFrame(frame);
  });
 }
 function skinFallback(){return "◇"}
