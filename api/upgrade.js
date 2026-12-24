@@ -21,7 +21,7 @@ async function steamImage(name){
  }catch(error){console.warn("Steam market image lookup failed for",key,error&&error.message);steamImageCache.set(key,null);return null;}
 }
 async function enrichSteamImages(rows){
- const missing=rows.filter(row=>!row.image_url).slice(0,300);
+ const missing=rows.filter(row=>!row.image_url);
  let cursor=0;
  await Promise.all(Array.from({length:4},async()=>{while(cursor<missing.length){const row=missing[cursor++];row.image_url=await steamImage(row.name);}}));
 }
@@ -47,7 +47,7 @@ async function catalog(req,res){
  ]);
  if(!profile||!profile[0])return json(res,404,{error:"Profile not found"});
  const all=[];let cursor="",offset=0;const seen=new Set();
- for(let page=0;page<30&&all.length<500;page++){
+ for(let page=0;page<30&&all.length<300;page++){
   const query=new URLSearchParams({game:"cs2"});
   if(name.length>=3){
    query.set("name",name);query.set("limit","100");query.set("offset",String(offset));
@@ -72,7 +72,7 @@ async function catalog(req,res){
    seen.add(next);cursor=next;
   }
  }
- const offers=all.slice(0,500).filter(x=>Number.isSafeInteger(Number(x.item_id))&&String(x.name||"").trim()&&Number.isFinite(Number(x.price_usd))&&Number(x.price_usd)>0)
+ const offers=all.slice(0,300).filter(x=>Number.isSafeInteger(Number(x.item_id))&&String(x.name||"").trim()&&Number.isFinite(Number(x.price_usd))&&Number(x.price_usd)>0)
   .filter(x=>Number(x.price_usd)*rate>=minRub&&(maxRub===Infinity||Number(x.price_usd)*rate<=maxRub))
   .map(x=>({skinsflow_game:"cs2",skinsflow_item_id:Number(x.item_id),skinsflow_price_usd:Number(x.price_usd),skinsflow_synced_at:new Date().toISOString(),name:String(x.name).slice(0,200),image_url:(typeof x.image_url==="string"&&x.image_url.startsWith("https://")?x.image_url:(typeof x.image==="string"&&x.image.startsWith("https://")?x.image:(typeof x.icon_url==="string"&&x.icon_url.startsWith("https://")?x.icon_url:(typeof x.icon==="string"&&x.icon.startsWith("https://")?x.icon:null)))),market_price_kopecks:Math.max(1,Math.round(Number(x.price_usd)*rate*100)),active:true}));
  if(!offers.length)return json(res,200,{balance_kopecks:Number(profile[0].balance_kopecks||0),items:[],inventory:inventory||[],market:{source:"SkinsFlow",mode:"live-market",game:"cs2",count:0,offers_synced:0,usd_rub_rate:rate,updated_at:new Date().toISOString()}});
