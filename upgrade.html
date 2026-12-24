@@ -110,7 +110,38 @@ async function load(){
  }catch(e){$("fromValue").textContent=e.message;setResult(e.message,true)}
 }
 $("sourceSelect").addEventListener("change",()=>{renderInventory();render()});
-["prizeSearch","priceSort","priceMin","priceMax"].forEach(id=>$(id).addEventListener(id==="prizeSearch"?"input":"change",renderTargets));$("balanceInput").addEventListener("input",render);
+let marketFilterTimer=null,marketFilterRequest=0;
+async function refreshMarketFilters(){
+ const request=++marketFilterRequest,params=new URLSearchParams({action:"catalog"});
+ const q=$("prizeSearch").value.trim();
+ const min=$("priceMin").value.trim(),max=$("priceMax").value.trim();
+ if(q.length>=3)params.set("name",q);
+ if(min!=="")params.set("min_price",min);
+ if(max!=="")params.set("max_price",max);
+ $("prizeCount").textContent="Ищем на маркете…";
+ $("prizeGrid").innerHTML='<div class="picker-empty">Обновляем предложения SkinsFlow…</div>';
+ try{
+  const response=await fetch("/api/upgrade?"+params.toString(),{credentials:"same-origin",cache:"no-store"});
+  if(response.status===401){location.href="/api/auth/steam";return}
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Не удалось обновить маркет");
+  if(request!==marketFilterRequest)return;
+  catalog.items=data.items||[];
+  catalog.market=data.market||catalog.market;
+  if(!catalog.items.some(x=>String(x.id)===selectedTargetId))selectedTargetId="";
+  renderTargets();render();
+ }catch(error){
+  if(request!==marketFilterRequest)return;
+  $("prizeCount").textContent="Ошибка загрузки";
+  $("prizeGrid").innerHTML="";
+  const message=document.createElement("div");message.className="picker-empty";message.textContent=error.message;$("prizeGrid").append(message);
+ }
+}
+function scheduleMarketRefresh(){clearTimeout(marketFilterTimer);marketFilterTimer=setTimeout(refreshMarketFilters,450)}
+$("prizeSearch").addEventListener("input",scheduleMarketRefresh);
+["priceMin","priceMax"].forEach(id=>$(id).addEventListener("input",scheduleMarketRefresh));
+$("priceSort").addEventListener("change",renderTargets);
+$("balanceInput").addEventListener("input",render);
 function syncSpinMode(){const fast=spinMode==="fast",button=$("spinModeToggle");button.classList.toggle("fast",fast);button.setAttribute("aria-pressed",String(fast));button.setAttribute("aria-label",fast?"Выключить быстрый режим и включить медленный":"Включить быстрый режим прокрутки");button.title=fast?"Быстрый режим активен":"Медленный режим активен";}
 $("spinModeToggle").addEventListener("click",()=>{if(busy)return;spinMode=spinMode==="slow"?"fast":"slow";syncSpinMode();});
 syncSpinMode();
