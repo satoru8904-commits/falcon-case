@@ -1,0 +1,49 @@
+const crypto=require("crypto");
+const {env,readSession,db,json}=require("../_lib");
+const {skinsflow}=require("./_client");
+module.exports.config={api:{bodyParser:false}};
+
+function readRawBody(req){return new Promise((resolve,reject)=>{const chunks=[];let size=0;req.on("data",chunk=>{size+=chunk.length;if(size>1024*1024){reject(new Error("Payload too large"));req.destroy();return;}chunks.push(chunk)});req.on("end",()=>resolve(Buffer.concat(chunks)));req.on("error",reject)});}
+function validTradeUrl(value){try{const u=new URL(value);return u.protocol==="https:"&&u.hostname==="steamcommunity.com"&&u.pathname==="/tradeoffer/new/"&&/^[0-9]+$/.test(u.searchParams.get("partner")||"")&&/^[A-Za-z0-9_-]{8}$/.test(u.searchParams.get("token")||"")}catch{return false}}
+function verifySignature(rawBody,header,secret){if(!header)return false;const parts=header.split(",").map(x=>x.trim().split("=",2));const timestamp=parts.find(([k])=>k==="t")?.[1],signatures=parts.filter(([k])=>k==="v1").map(([,v])=>v);if(!timestamp||!/^\\d+$/.test(timestamp)||!signatures.length||Math.abs(Date.now()/1000-Number(timestamp))>300)return false;const expected=crypto.createHmac("sha256",secret).update(timestamp+".").update(rawBody).digest("hex"),expectedBuffer=Buffer.from(expected,"hex");return signatures.some(sig=>{if(!/^[a-f0-9]{64}$/i.test(sig))return false;const supplied=Buffer.from(sig,"hex");return supplied.length===expectedBuffer.length&&crypto.timingSafeEqual(expectedBuffer,supplied)})}
+
+module.exports=async function(req,res){
+ const path=Array.isArray(req.query.path)?req.query.path.join("/"):String(req.query.path||"");
+ if(path==="market/items"||path==="market/search"){
+  if(req.method!=="GET")return json(res,405,{error:"Method not allowed"});
+  try{const q=new URLSearchParams();const game=["cs2","dota2","rust"].includes(String(req.query.game||"cs2"))?String(req.query.game||"cs2"):"cs2";q.set("game",game);
+   if(path==="market/items"){const result=await skinsflow("/market/items?"+q.toString());res.setHeader("Cache-Control","s-maxage=60, stale-while-revalidate=120");return json(res,200,{...result.data,mode:result.mode})}
+   for(const key of ["name","names[]","price_from","price_to","float_from","float_to","only_unlocked","sort_by","limit","offset","cursor"]){const v=req.query[key];if(typeof v==="string"&&v.length&&v.length<=200)q.set(key,v)}
+   const delivery=req.query["delivery_types[]"]||req.query.delivery_types;if(delivery){const values=Array.isArray(delivery)?delivery:String(delivery).split(",");for(const v of values)if(["1","2"].includes(String(v)))q.append("delivery_types[]",String(v))}
+   const result=await skinsflow("/market/search?"+q.toString());res.setHeader("Cache-Control","s-maxage=15, stale-while-revalidate=30");return json(res,200,{...result.data,mode:result.mode})
+  }catch(error){console.error("SkinsFlow market:",error);return json(res,error.status||502,{error:error.code||"market_unavailable",message:error.message})}
+ }
+ if(path==="purchases"){
+  if(req.method!=="POST")return json(res,405,{error:"Method not allowed"});
+  try{const raw=await readRawBody(req);let body={};try{body=raw.length?JSON.parse(raw.toString("utf8")):{}}catch{return json(res,400,{error:"Invalid JSON"})}
+   const session=readSession(req);if(!session)return json(res,401,{error:"Steam sign-in required"});
+   const itemId=Number(body.item_id),maxPrice=Number(body.max_price_usd),requestId=String(body.request_id||"");
+   if(!Number.isSafeInteger(itemId)||itemId<=0)return json(res,400,{error:"Invalid item_id"});
+   if(!Number.isFinite(maxPrice)||maxPrice<=0||maxPrice>100000)return json(res,400,{error:"Invalid max_price_usd"});
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return json(res,400,{error:"request_id must be a UUID"});
+   const profiles=await db("profiles?steam_id=eq."+encodeURIComponent(session.steamId)+"&select=steam_id,steam_trade_url"),profile=profiles&&profiles[0];
+   if(!profile||!validTradeUrl(profile.steam_trade_url||""))return json(res,400,{error:"Сначала сохрани действительную Steam Trade URL в профиле."});
+   const customId="fc-"+session.steamId+"-"+requestId,existing=await db("skinsflow_purchases?custom_id=eq."+encodeURIComponent(customId)+"&select=custom_id,purchase_id,status,item_id,max_price_usd&limit=1");
+   if(existing&&existing[0])return json(res,200,{purchase:existing[0],replayed:true});
+   const result=await skinsflow("/market/purchases",{method:"POST",body:{custom_id:customId,trade_url:profile.steam_trade_url,max_price:Math.round(maxPrice*100)/100,item_id:itemId}}),p=result.data;
+   await db("skinsflow_purchases",{method:"POST",body:JSON.stringify({custom_id:customId,steam_id:session.steamId,purchase_id:p.id||null,status:p.status||"unknown",item_id:itemId,item_name:p.item_name||null,max_price_usd:Math.round(maxPrice*100)/100,mode:result.mode,payload:p}),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
+   return json(res,result.status,{purchase:p,mode:result.mode});
+  }catch(error){console.error("SkinsFlow purchase:",error);return json(res,error.status||502,{error:error.code||"purchase_failed",message:error.message})}
+ }
+ if(path==="webhook"){
+  if(req.method!=="POST")return json(res,405,{error:"Method not allowed"});
+  try{const raw=await readRawBody(req);if(!verifySignature(raw,req.headers["skinsflow-signature"],env("SKINSFLOW_WEBHOOK_SECRET")))return json(res,400,{error:"Invalid webhook signature"});
+   let event;try{event=JSON.parse(raw.toString("utf8"))}catch{return json(res,400,{error:"Invalid JSON"})}
+   const eventId=event.event_id,deliveryId=event.id,eventType=event.event||"unknown";if(typeof eventId!=="string"||!eventId)return json(res,400,{error:"Missing event_id"});
+   await db("skinsflow_webhook_events",{method:"POST",body:JSON.stringify({event_id:eventId,delivery_id:typeof deliveryId==="string"?deliveryId:null,event_type:String(eventType).slice(0,120),livemode:event.livemode===true,payload:event}),headers:{Prefer:"resolution=ignore-duplicates,return=minimal"}});
+   const data=event.data||{};if(String(eventType).startsWith("purchase.")&&typeof data.custom_id==="string")await db("skinsflow_purchases?custom_id=eq."+encodeURIComponent(data.custom_id),{method:"PATCH",body:JSON.stringify({purchase_id:data.id||null,status:data.status||String(eventType).slice("purchase.".length),item_name:data.item_name||null,payload:data,updated_at:new Date().toISOString()})});
+   return json(res,200,{received:true});
+  }catch(error){console.error("SkinsFlow webhook error:",error);return json(res,500,{error:"Webhook processing failed"})}
+ }
+ return json(res,404,{error:"Unknown SkinsFlow endpoint"});
+};
