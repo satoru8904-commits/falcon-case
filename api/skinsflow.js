@@ -77,7 +77,31 @@ module.exports=async function(req,res){
    }
    const local=await db("items?select=id,name,skinsflow_item_id,skinsflow_game&skinsflow_game=eq.cs2&limit=10000");
    const knownIds=new Set((local||[]).map(x=>Number(x.skinsflow_item_id)).filter(Number.isSafeInteger));
-   const newItems=marketItems.filter(x=>!knownIds.has(x.skinsflow_item_id));
+   const knownNames=new Set((local||[]).map(x=>String(x.name||"").trim().toLowerCase()).filter(Boolean));
+   // /market/items is aggregated by name and does not expose item_id.
+   // Resolve only missing market hash names in one bounded exact-name batch.
+   const missingNames=[...new Set(marketRows.map(x=>String(x.name||x.market_hash_name||"").trim()).filter(Boolean))]
+    .filter(name=>!knownNames.has(name.toLowerCase())).slice(0,100);
+   if(missingNames.length){
+    const searchQuery=new URLSearchParams({game:"cs2"});
+    for(const name of missingNames)searchQuery.append("names[]",name);
+    const offersResult=await skinsflow("/market/search?"+searchQuery.toString());
+    const cheapestByName=new Map();
+    for(const offer of (offersResult.data&&Array.isArray(offersResult.data.data)?offersResult.data.data:[])){
+     const name=String(offer.name||"").trim(),itemId=Number(offer.item_id),price=Number(offer.price_usd);
+     if(!name||!missingNames.some(n=>n.toLowerCase()===name.toLowerCase())||!Number.isSafeInteger(itemId)||itemId<=0||!Number.isFinite(price)||price<=0)continue;
+     const key=name.toLowerCase(),previous=cheapestByName.get(key);
+     if(!previous||price<previous.skinsflow_price_usd)cheapestByName.set(key,{skinsflow_game:"cs2",skinsflow_item_id:itemId,name:name.slice(0,200),skinsflow_price_usd:price,skinsflow_synced_at:new Date().toISOString(),market_price_kopecks:Math.max(1,Math.round(price*82.5556*100)),active:true});
+    }
+    const usedIds=new Set();
+    for(const entry of cheapestByName.values()){
+     if(!knownIds.has(entry.skinsflow_item_id)&&!usedIds.has(entry.skinsflow_item_id)){
+      marketItems.push(entry);usedIds.add(entry.skinsflow_item_id);
+     }
+    }
+   }
+   const uniqueNewNames=new Set();
+   const newItems=marketItems.filter(x=>!knownIds.has(x.skinsflow_item_id)&&!knownNames.has(x.name.toLowerCase())&&!uniqueNewNames.has(x.name.toLowerCase())&&(uniqueNewNames.add(x.name.toLowerCase()),true));
    // Resolve images for newly discovered market items from the same public CS2
    // icon catalog used for the earlier database backfill. Never guess unrelated art.
    const imageResult=await attachNewSkinImages(newItems);
