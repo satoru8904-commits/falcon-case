@@ -136,16 +136,15 @@ function renderInventory(){
 function renderTargets(){
  const query=$("prizeSearch").value.trim().toLocaleLowerCase("ru"),min=$("priceMin").value===""?0:Number($("priceMin").value)*100,max=$("priceMax").value===""?Infinity:Number($("priceMax").value)*100,sort=$("priceSort").value;
  const matchingRows=catalog.items.filter(x=>x.name.toLocaleLowerCase("ru").includes(query)&&Number(x.market_price_kopecks)>=min&&Number(x.market_price_kopecks)<=max).sort((a,b)=>sort==="asc"?Number(a.market_price_kopecks)-Number(b.market_price_kopecks):Number(b.market_price_kopecks)-Number(a.market_price_kopecks));
- // Hide every offer whose exact normalized name + market price pair occurs more than once.
- // Different prices for the same skin remain separate offers.
- const duplicateCounts=new Map();
- for(const item of matchingRows){
-  const key=String(item.name||"").normalize("NFKC").trim().toLocaleLowerCase("ru")+"|"+Math.round(Number(item.market_price_kopecks)||0);
-  duplicateCounts.set(key,(duplicateCounts.get(key)||0)+1);
- }
+ // Keep one real market offer for each exact normalized name + price pair.
+ // Multiple sellers can list the same skin at the same price; hiding the whole
+ // duplicate group would incorrectly remove every matching offer from the picker.
+ const seenPairs=new Set();
  const rows=matchingRows.filter(item=>{
   const key=String(item.name||"").normalize("NFKC").trim().toLocaleLowerCase("ru")+"|"+Math.round(Number(item.market_price_kopecks)||0);
-  return duplicateCounts.get(key)===1;
+  if(seenPairs.has(key))return false;
+  seenPairs.add(key);
+  return true;
  });
  const visibleRows=rows.slice(0,targetVisibleLimit);
  $("prizeCount").textContent=visibleRows.length+" из "+rows.length+" подходящих · SkinsFlow";const grid=$("prizeGrid");grid.replaceChildren();if(!rows.length){const e=document.createElement("div");e.className="picker-empty";e.textContent="По этим фильтрам призы не найдены";grid.append(e);return}
