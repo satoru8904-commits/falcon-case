@@ -75,11 +75,18 @@ async function catalog(req,res){
  // Avoid price-filter mode here because the provider currently rejects our filter request.
  const priceList=await skinsflow("/market/items?game=cs2");
  const listed=Array.isArray(priceList.data&&priceList.data.data)?priceList.data.data:[];
+ const readUsdPrice=x=>{
+  for(const key of ["price_usd","min_price_usd","lowest_price_usd","min_price","lowest_price","price"]){
+   const raw=x&&x[key];
+   if(raw!==undefined&&raw!==null&&raw!==""&&Number.isFinite(Number(raw))&&Number(raw)>0)return Number(raw);
+  }
+  return NaN;
+ };
  const minUsd=minRub/rate,maxUsd=maxRub/rate;
  const selectedNames=listed
-  .filter(x=>typeof x.name==="string"&&x.name.trim()&&Number.isFinite(Number(x.price_usd)))
-  .filter(x=>Number(x.price_usd)>=minUsd&&Number(x.price_usd)<=maxUsd)
-  .sort((a,b)=>Number(a.price_usd)-Number(b.price_usd))
+  .map(x=>({name:String(x.name||x.market_hash_name||"").trim(),price:readUsdPrice(x)}))
+  .filter(x=>x.name&&Number.isFinite(x.price)&&x.price>=minUsd&&x.price<=maxUsd)
+  .sort((a,b)=>minRub>CATALOG_MIN_RUB?b.price-a.price:a.price-b.price)
   .slice(0,300);
  const all=[];
  for(let i=0;i<selectedNames.length&&all.length<300;i+=100){
@@ -93,7 +100,7 @@ async function catalog(req,res){
  // Deduplicate by the database's unique (game, item_id) key before UPSERT.
  const uniqueOffers=new Map();
  for(const x of all){
-  const itemId=Number(x.item_id),price=Number(x.price_usd),itemName=String(x.name||"").trim();
+  const itemId=Number(x.item_id),price=readUsdPrice(x),itemName=String(x.name||x.market_hash_name||"").trim();
   if(!Number.isSafeInteger(itemId)||itemId<=0||!itemName||!Number.isFinite(price)||price<=0)continue;
   const rub=price*rate;
   if(rub<minRub||rub>maxRub)continue;
@@ -101,7 +108,7 @@ async function catalog(req,res){
   if(previous&&Number(previous.price_usd)<=price)continue;
   uniqueOffers.set(itemId,x);
  }
- const offers=[...uniqueOffers.values()].slice(0,300).map(x=>({skinsflow_game:"cs2",skinsflow_item_id:Number(x.item_id),skinsflow_price_usd:Number(x.price_usd),skinsflow_synced_at:new Date().toISOString(),name:String(x.name).trim().slice(0,200),image_url:(typeof x.image_url==="string"&&x.image_url.startsWith("https://")?x.image_url:(typeof x.image==="string"&&x.image.startsWith("https://")?x.image:(typeof x.icon_url==="string"&&x.icon_url.startsWith("https://")?x.icon_url:(typeof x.icon==="string"&&x.icon.startsWith("https://")?x.icon:null)))),market_price_kopecks:Math.max(1,Math.round(Number(x.price_usd)*rate*100)),active:true}));
+ const offers=[...uniqueOffers.values()].slice(0,300).map(x=>({skinsflow_game:"cs2",skinsflow_item_id:Number(x.item_id),skinsflow_price_usd:readUsdPrice(x),skinsflow_synced_at:new Date().toISOString(),name:String(x.name||x.market_hash_name||"").trim().slice(0,200),image_url:(typeof x.image_url==="string"&&x.image_url.startsWith("https://")?x.image_url:(typeof x.image==="string"&&x.image.startsWith("https://")?x.image:(typeof x.icon_url==="string"&&x.icon_url.startsWith("https://")?x.icon_url:(typeof x.icon==="string"&&x.icon.startsWith("https://")?x.icon:null)))),market_price_kopecks:Math.max(1,Math.round(readUsdPrice(x)*rate*100)),active:true}));
  if(!offers.length)return json(res,200,{balance_kopecks:Number(profile[0].balance_kopecks||0),items:[],inventory:inventory||[],market:{source:"SkinsFlow",mode:"live-market",game:"cs2",count:0,offers_synced:0,price_min_rub:CATALOG_MIN_RUB,price_max_rub:CATALOG_MAX_RUB,usd_rub_rate:rate,updated_at:new Date().toISOString()}});
  await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(offers),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
  const itemIds=[...new Set(offers.map(x=>x.skinsflow_item_id))];
