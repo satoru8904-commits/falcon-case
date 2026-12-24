@@ -1,6 +1,15 @@
 const {readSession,db,json,env}=require("../lib/api");
 const {skinsflow}=require("../lib/skinsflow");
 
+function readUsdPrice(x){
+ for(const key of ["price_usd","min_price_usd","lowest_price_usd","min_price","lowest_price","price"]){
+  const raw=x&&x[key];
+  if(raw!==undefined&&raw!==null&&raw!==""&&Number.isFinite(Number(raw))&&Number(raw)>0)return Number(raw);
+ }
+ return NaN;
+}
+
+
 const steamImageCache=new Map();
 async function steamImage(name){
  const key=String(name||"").trim();
@@ -73,17 +82,25 @@ async function catalog(req,res){
  // Use SkinsFlow's documented filter mode directly. Price filters are USD,
  // and paging is cursor-based. Do not derive available offers from the grouped
  // /market/items list: that list only contains lowest-price summaries per name.
- const all=[];
- let cursor="",pages=0;
- while(all.length<300&&pages<6){
-  const query=new URLSearchParams({game:"cs2",price_from:(minRub/rate).toFixed(4),price_to:(maxRub/rate).toFixed(4),sort_by:params.sort==="desc"?"-price":"price"});
-  if(cursor)query.set("cursor",cursor);
-  const result=await skinsflow("/market/search?"+query.toString());
-  const batch=Array.isArray(result.data&&result.data.data)?result.data.data:[];
-  all.push(...batch);
-  const next=String(result.data&&result.data.next_cursor||"");
-  if(!next||next===cursor||!batch.length)break;
-  cursor=next;pages++;
+ // If SkinsFlow is temporarily unavailable, keep the last successfully synced
+ // catalog visible instead of replacing it with an empty list.
+ let all=[],providerError=null;
+ try{
+  let cursor="",pages=0;
+  while(all.length<300&&pages<6){
+   const query=new URLSearchParams({game:"cs2",price_from:(minRub/rate).toFixed(4),price_to:(maxRub/rate).toFixed(4),sort_by:params.sort==="desc"?"-price":"price"});
+   if(cursor)query.set("cursor",cursor);
+   const result=await skinsflow("/market/search?"+query.toString());
+   const batch=Array.isArray(result.data&&result.data.data)?result.data.data:[];
+   all.push(...batch);
+   const next=String(result.data&&result.data.next_cursor||"");
+   if(!next||next===cursor||!batch.length)break;
+   cursor=next;pages++;
+  }
+ }catch(error){providerError=error;console.error("SkinsFlow catalog unavailable; serving cached items:",error);}
+ if(providerError){
+  const cached=await db("items?skinsflow_game=eq.cs2&active=eq.true&market_price_kopecks=gte."+Math.round(minRub*100)+"&market_price_kopecks=lte."+Math.round(maxRub*100)+"&select=id,name,image_url,market_price_kopecks,skinsflow_price_usd,skinsflow_item_id&order=market_price_kopecks.asc&limit=300");
+  return json(res,200,{balance_kopecks:Number(profile[0].balance_kopecks||0),items:cached||[],inventory:inventory||[],market:{source:"SkinsFlow",mode:"cached-market",game:"cs2",count:(cached||[]).length,offers_synced:0,stale:true,provider_error:providerError.code||"market_unavailable",price_min_rub:CATALOG_MIN_RUB,price_max_rub:CATALOG_MAX_RUB,updated_at:new Date().toISOString()}});
  }
  // The same market item can be returned more than once across name batches.
  // Deduplicate by the database's unique (game, item_id) key before UPSERT.
