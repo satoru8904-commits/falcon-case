@@ -61,18 +61,16 @@ async function catalog(req,res){
   if(name.length>=3){
    query.set("name",name);query.set("limit","100");query.set("offset",String(offset));
   }else{
-   // SkinsFlow rejects an unconstrained market search and treats price_from=0
-   // as empty. Use a small positive USD floor for the default catalog, then apply
-   // any user-entered RUB bounds on top of it.
+   // The provider's documented default catalog request is game=cs2 only.
+   // Enter filter mode only when the visitor explicitly supplies a price bound.
    const hasMin=params.min_price!=null&&String(params.min_price).trim()!==""&&minRub>0;
    const hasMax=params.max_price!=null&&String(params.max_price).trim()!=="";
-   const minUsd=hasMin?minRub/rate:0.01;
-   query.set("price_from",Math.max(0.01,minUsd).toFixed(4));
+   if(hasMin)query.set("price_from",(minRub/rate).toFixed(4));
    if(hasMax)query.set("price_to",(maxRub/rate).toFixed(4));
-   query.set("sort_by",String(params.sort||"desc")==="desc"?"-price":"price");
-   // SkinsFlow's limit/offset pagination is name-mode only. Filter mode
-   // uses cursor pagination and must not receive the limit parameter.
-   if(cursor)query.set("cursor",cursor);
+   if(hasMin||hasMax){
+    query.set("sort_by",String(params.sort||"desc")==="desc"?"-price":"price");
+    if(cursor)query.set("cursor",cursor);
+   }
   }
   const result=await skinsflow("/market/search?"+query.toString());
   const batch=Array.isArray(result.data&&result.data.data)?result.data.data:[];
