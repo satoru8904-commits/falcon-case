@@ -51,7 +51,7 @@ module.exports=async function(req,res){try{
  const [profile,inventory,market,rate]=await Promise.all([
   db("profiles?steam_id=eq."+encodeURIComponent(session.steamId)+"&select=balance_kopecks"),
   db("inventory?steam_id=eq."+encodeURIComponent(session.steamId)+"&status=eq.available&select=id,created_at,item:items!inner(id,name,image_url,market_price_kopecks,skinsflow_game)&item.skinsflow_game=eq.cs2&order=created_at.desc"),
-  skinsflow("/market/search?game=cs2&sort_by=price"),
+  skinsflow("/market/search?game=cs2&price_from=0&sort_by=price"),
   usdRubRate()
  ]);
  if(!profile||!profile[0])return json(res,404,{error:"Profile not found"});
