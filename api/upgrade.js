@@ -10,24 +10,41 @@ function readUsdPrice(x){
 }
 
 
-const steamImageCache=new Map();
+const skinCatalogCache={promise:null};
+function normalizeSkinName(value){
+ return String(value||"").normalize("NFKC").toLowerCase().replace(/^★\\s*/,"").replace(/^stattrak™?\\s*/,"").replace(/^souvenir\\s*/,"").replace(/\\s*\\((factory new|minimal wear|field-tested|well-worn|battle-scarred)\\)$/i,"").replace(/\\s+/g," ").trim();
+}
+async function loadSkinImageCatalog(){
+ if(!skinCatalogCache.promise){
+  skinCatalogCache.promise=(async()=>{
+   const base="https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/";
+   const files=["skins.json","stickers.json","agents.json","crates.json","collectibles.json","patches.json","graffiti.json","keychains.json"];
+   const map=new Map();
+   await Promise.all(files.map(async file=>{
+    try{
+     const response=await fetch(base+file,{headers:{Accept:"application/json"}});
+     if(!response.ok)throw new Error(file+" HTTP "+response.status);
+     const rows=await response.json();
+     for(const row of Array.isArray(rows)?rows:[]){
+      const image=typeof row.image==="string"&&row.image.startsWith("https://")?row.image:null;
+      if(!image)continue;
+      const keys=[row.name,row.market_hash_name].filter(Boolean);
+      for(const key of keys){const normalized=normalizeSkinName(key);if(normalized&&!map.has(normalized))map.set(normalized,image);}
+     }
+    }catch(error){console.warn("CS2 image catalog source failed:",file,error.message);}
+   }));
+   return map;
+  })();
+ }
+ return skinCatalogCache.promise;
+}
 async function steamImage(name){
- const key=String(name||"").trim();
- if(!key)return null;
- if(steamImageCache.has(key))return steamImageCache.get(key);
  try{
-  const url=new URL("https://steamcommunity.com/market/search/render/");
-  url.searchParams.set("query",key);url.searchParams.set("appid","730");
-  url.searchParams.set("count","10");url.searchParams.set("start","0");
-  url.searchParams.set("search_descriptions","0");url.searchParams.set("norender","1");
-  const response=await fetch(url.toString(),{headers:{"Accept":"application/json","User-Agent":"Mozilla/5.0 FalconCase/1.0"}});
-  if(!response.ok)throw new Error("Steam HTTP "+response.status);
-  const data=await response.json(),matches=Array.isArray(data.results)?data.results:[];
-  const exact=matches.find(x=>String(x.hash_name||x.name||"").trim().toLowerCase()===key.toLowerCase());
-  const icon=exact&&(exact.asset_description&&(exact.asset_description.icon_url_large||exact.asset_description.icon_url)||exact.icon_url||exact.icon);
-  const image=typeof icon==="string"&&icon?(icon.startsWith("https://")?icon:"https://community.cloudflare.steamstatic.com/economy/image/"+icon+"/360fx360f"):null;
-  steamImageCache.set(key,image);return image;
- }catch(error){console.warn("Steam market image lookup failed for",key,error&&error.message);steamImageCache.set(key,null);return null;}
+  const map=await loadSkinImageCatalog();
+  const exact=String(name||"").normalize("NFKC").toLowerCase().replace(/\\s+/g," ").trim();
+  const normalized=normalizeSkinName(name);
+  return map.get(exact)||map.get(normalized)||null;
+ }catch(error){console.warn("CS2 catalog image lookup failed for",name,error&&error.message);return null;}
 }
 async function lookupImages(req,res){
  if(req.method!=="POST")return json(res,405,{error:"Method not allowed"});
