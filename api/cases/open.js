@@ -31,5 +31,5 @@ module.exports=async function(req,res){
   if(balance<required)return json(res,402,{error:"Недостаточно средств на балансе",required_kopecks:required,balance_kopecks:balance});
   const rows=await db("rpc/falcon_open_case",{method:"POST",body:JSON.stringify({p_steam_id:session.steamId,p_case_key:caseKey,p_amount:amount})});
   return json(res,200,{drops:rows});
- }catch(e){return json(res,500,{error:"Could not open case"});}
+ }catch(e){console.error("[cases/open] "+(e&&e.stack||e));return json(res,500,{error:"Could not open case",details:String(e&&e.message||e).slice(0,500)});}
 };
