@@ -129,7 +129,7 @@ async function checkAuth(){
   if(!r.ok)throw new Error('not-authenticated');
   const data=await r.json();
   if(!data.authenticated)throw new Error('not-authenticated');
-  isAuthenticated=true;gate.hidden=true;stage.classList.remove('locked');
+  isAuthenticated=true;gate.hidden=true;stage.classList.remove('locked');loadRealPrizePool();
  }catch{
   isAuthenticated=false;gate.hidden=false;stage.classList.add('locked');
   document.getElementById('authMessage').textContent='Войдите в Steam, чтобы выбрать количество и открыть кейс.';
