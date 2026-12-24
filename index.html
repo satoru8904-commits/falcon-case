@@ -60,5 +60,15 @@ function openCase(name,price){document.getElementById('modalTitle').textContent=
 function closeModal(){document.getElementById('modal').classList.remove('show')}
 function steamInfo(){document.getElementById('modalTitle').textContent='Вход через Steam';document.getElementById('modalText').textContent='Steam OpenID ещё не подключён. Для настоящего входа понадобятся серверная интеграция, HTTPS и проверка домена.';document.getElementById('modal').classList.add('show')}
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+(async function syncSteamHeader(){
+ const login=document.querySelector('header .steam');if(!login)return;
+ try{
+  const response=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});
+  if(!response.ok)return;
+  const data=await response.json();if(!data.authenticated)return;
+  login.href='./account.html';login.innerHTML='АККАУНТ · '+String(data.profile.steam_id).slice(-6);
+  login.setAttribute('aria-label','Открыть личный кабинет Steam');
+ }catch{}
+})();
 </script>
 </body></html>
