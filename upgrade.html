@@ -15,7 +15,7 @@
 <div class="chance" id="chance">Выбери предметы</div><div class="result" id="result" role="status" aria-live="polite"></div>
 <p class="note">Тестовая механика FALCON CASE. Стоимость берётся из актуального рынка SkinsFlow (USD пересчитывается в RUB по текущему курсу). Шанс рассчитывает сервер: 90% × стоимость ставки / стоимость цели, максимум 75%. При неудаче входной предмет и добавленная сумма списываются. Реальные платежи и вывод скинов не подключены.</p><div class="empty" id="empty" hidden></div></section></main>
 <script>
-const $=id=>document.getElementById(id);let catalog={balance_kopecks:0,items:[],inventory:[],market:null},busy=false,selectedTargetId="",spinMode="slow";
+const $=id=>document.getElementById(id);let catalog={balance_kopecks:0,items:[],inventory:[],market:null},busy=false,selectedTargetId="",spinMode="slow",lastOutcome=null;
 const imageLookupStarted=new Set();let targetVisibleLimit=120;
 async function loadMissingImages(){
  // Backfill every missing image in the loaded CS2 catalog, not only the first page.
@@ -109,7 +109,7 @@ function render(){
  const eligible=!!((s||extra>0)&&total>=1000&&t&&Number(t.market_price_kopecks)>total&&extra<=catalog.balance_kopecks);
  const p=eligible?Math.min(75,total/Number(t.market_price_kopecks)*90):0;
  $("chance").textContent=eligible?"Расчётный шанс: "+p.toFixed(2)+"%":(s||extra>0)&&total<1000?"Минимальная ставка — 10 ₽":s&&t?"Цель должна быть дороже суммы ставки":"Выбери скин или добавь минимум 10 ₽ с баланса";
- $("wheelPercent").textContent=eligible?p.toFixed(1)+"%":"—";$("chanceWheel").style.setProperty("--win-angle",(p*3.6)+"deg");
+ const shownChance=lastOutcome?lastOutcome.chance:(eligible?p:0);$("wheelPercent").textContent=lastOutcome?shownChance.toFixed(1)+"%":(eligible?p.toFixed(1)+"%":"—");$("chanceWheel").style.setProperty("--win-angle",(shownChance*3.6)+"deg");if(lastOutcome){$("wheelCaption").textContent=lastOutcome.result==="success"?"WIN":"LOSE";}else{$("wheelCaption").textContent="ШАНС УСПЕХА";}
  $("run").disabled=busy||!eligible;$("spinModeToggle").disabled=busy;
 }
 function fillSelect(el,rows){
@@ -148,7 +148,7 @@ function renderTargets(){
  });
  const visibleRows=rows.slice(0,targetVisibleLimit);
  $("prizeCount").textContent=visibleRows.length+" из "+rows.length+" подходящих · SkinsFlow";const grid=$("prizeGrid");grid.replaceChildren();if(!rows.length){const e=document.createElement("div");e.className="picker-empty";e.textContent="По этим фильтрам призы не найдены";grid.append(e);return}
- for(const item of visibleRows){const card=document.createElement("button");card.type="button";card.className="prize-card"+(String(item.id)===selectedTargetId?" selected":"");card.setAttribute("aria-pressed",String(String(item.id)===selectedTargetId));if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt="";img.loading="lazy";img.onerror=()=>{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(item.name);img.replaceWith(p)};card.append(img)}else{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(item.name);card.append(p)}const name=document.createElement("b");name.textContent=item.name;const price=document.createElement("small");price.textContent=rubles(item.market_price_kopecks);card.append(name,price);card.onclick=()=>{selectedTargetId=String(item.id);renderTargets();render()};grid.append(card)}
+ for(const item of visibleRows){const card=document.createElement("button");card.type="button";card.className="prize-card"+(String(item.id)===selectedTargetId?" selected":"");card.setAttribute("aria-pressed",String(String(item.id)===selectedTargetId));if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt="";img.loading="lazy";img.onerror=()=>{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(item.name);img.replaceWith(p)};card.append(img)}else{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(item.name);card.append(p)}const name=document.createElement("b");name.textContent=item.name;const price=document.createElement("small");price.textContent=rubles(item.market_price_kopecks);card.append(name,price);card.onclick=()=>{lastOutcome=null;selectedTargetId=String(item.id);renderTargets();render()};grid.append(card)}
  if(rows.length>visibleRows.length){const more=document.createElement("button");more.type="button";more.textContent="ПОКАЗАТЬ ЕЩЁ "+Math.min(120,rows.length-visibleRows.length);more.style.cssText="grid-column:1/-1;width:100%;padding:12px;border:1px solid #365440;border-radius:9px;background:#14251a;color:#baffc9;font-weight:900;cursor:pointer";more.onclick=()=>{targetVisibleLimit+=120;renderTargets()};grid.append(more)}
 }
 async function load(){
@@ -161,7 +161,7 @@ async function load(){
  $("empty").hidden=!!catalog.inventory.length;if(!catalog.inventory.length)$("empty").textContent="В инвентаре пока нет доступных предметов. Сначала открой кейс.";render();void loadMissingImages();
  }catch(e){$("fromValue").textContent=e.message;setResult(e.message,true)}
 }
-$("sourceSelect").addEventListener("change",()=>{renderInventory();render()});
+$("sourceSelect").addEventListener("change",()=>{lastOutcome=null;renderInventory();render()});
 // Search, price bounds and sorting are applied to the already-loaded catalog locally.
 // Never wait for a new market request just to redraw the picker.
 function refreshMarketFilters(){targetVisibleLimit=120;renderTargets();render()}
@@ -170,7 +170,7 @@ let marketFilterTimer=null;
 $("prizeSearch").addEventListener("input",scheduleMarketRefresh);
 ["priceMin","priceMax"].forEach(id=>$(id).addEventListener("input",scheduleMarketRefresh));
 $("priceSort").addEventListener("change",refreshMarketFilters);
-$("balanceInput").addEventListener("input",render);
+$("balanceInput").addEventListener("input",()=>{lastOutcome=null;render()});
 function syncSpinMode(){const fast=spinMode==="fast",button=$("spinModeToggle");button.classList.toggle("fast",fast);button.setAttribute("aria-pressed",String(fast));button.setAttribute("aria-label",fast?"Выключить быстрый режим и включить медленный":"Включить быстрый режим прокрутки");button.title=fast?"Быстрый режим активен":"Медленный режим активен";}
 $("spinModeToggle").addEventListener("click",()=>{if(busy)return;spinMode=spinMode==="slow"?"fast":"slow";syncSpinMode();});
 syncSpinMode();
@@ -182,7 +182,7 @@ $("run").addEventListener("click",async()=>{if(busy)return;const s=source(),t=ta
   const d=await r.json();if(!r.ok)throw new Error(d.error||"Не удалось выполнить апгрейд");
   const u=d.upgrade;if(u.result!=="success"&&u.result!=="failed")throw new Error("Сервер вернул неизвестный результат апгрейда");
   $("run").textContent="РУЛЕТКА ОСТАНАВЛИВАЕТСЯ…";
-  await animateServerOutcome(u.result,u.chance,spinMode);
+  await animateServerOutcome(u.result,u.chance,spinMode);lastOutcome={result:u.result,chance:Number(u.chance)};
   if(u.result==="success")setResult("WIN! Получен предмет: "+u.target_item_name+". Шанс был "+Number(u.chance).toFixed(2)+"%.");
   else setResult("LOSE! Ставка списана. Шанс был "+Number(u.chance).toFixed(2)+"%.");
   $("balanceInput").value="0";await load();
