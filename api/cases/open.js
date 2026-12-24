@@ -1,6 +1,13 @@
 const {readSession,db,json}=require("../../lib/api");
 module.exports=async function(req,res){
  try{
+  const allowedCases=["start","elite","pro","vip"];
+  if(req.method==="GET"){
+   const caseKey=String(req.query&&req.query.caseKey||"start");
+   if(!allowedCases.includes(caseKey))return json(res,400,{error:"Invalid case"});
+   const rows=await db("case_prizes?case_key=eq."+encodeURIComponent(caseKey)+"&select=chance,item:items(id,name,image_url,market_price_kopecks)&order=chance.desc");
+   return json(res,200,{prizes:(rows||[]).filter(x=>x.item).map(x=>({item_id:x.item.id,name:x.item.name,image_url:x.item.image_url,market_price_kopecks:x.item.market_price_kopecks,chance:Number(x.chance)}))});
+  }
   if(req.method!=="POST")return json(res,405,{error:"Method not allowed"});
   const session=readSession(req);if(!session)return json(res,401,{error:"Steam sign-in required"});
   const {caseKey,amount}=req.body||{};
