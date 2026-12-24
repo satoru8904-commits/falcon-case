@@ -104,7 +104,9 @@ async function catalog(req,res){
   cacheOffset+=1000;
  }while(Array.isArray(cachePage)&&cachePage.length===1000&&cacheOffset<20000);
  const cachedNewest=(cachedRows||[]).reduce((v,x)=>Math.max(v,Date.parse(x.skinsflow_synced_at||"")||0),0);
- const cacheFresh=!!(cachedRows&&cachedRows.length&&cachedNewest>Date.now()-CACHE_TTL_MS);
+ // Serve the cached market immediately. Never make a visitor wait for a multi-page SkinsFlow sync;
+ // the scheduled price-refresh workflow is responsible for refreshing cached prices.
+ const cacheFresh=!!(cachedRows&&cachedRows.length);
  // Stale-while-serve: an existing catalog is more useful than a blank picker.
  // Do not wait for SkinsFlow on page entry; refresh only when this price band is empty.
  const hasCachedCatalog=!!(cachedRows&&cachedRows.length);
