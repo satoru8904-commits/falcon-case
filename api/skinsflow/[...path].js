@@ -28,20 +28,31 @@ module.exports=async function(req,res){
    const market=await skinsflow("/market/items?game=cs2");
    const marketRows=Array.isArray(market.data&&market.data.data)?market.data.data:[];
    if(!marketRows.length)throw new Error("SkinsFlow returned an empty CS2 price list");
-   const prices=new Map();
+   const prices=new Map(),marketItems=[];
    for(const row of marketRows){
-    const name=String(row.name||"").trim(),price=Number(row.price_usd);
+    const name=String(row.name||row.market_hash_name||"").trim(),price=Number(row.price_usd),itemId=Number(row.item_id);
     if(name&&Number.isFinite(price)&&price>0)prices.set(name.toLowerCase(),{name,price_usd:price});
+    if(name&&Number.isSafeInteger(itemId)&&itemId>0&&Number.isFinite(price)&&price>0){
+     marketItems.push({skinsflow_game:"cs2",skinsflow_item_id:itemId,name:name.slice(0,200),skinsflow_price_usd:price,skinsflow_synced_at:new Date().toISOString(),market_price_kopecks:Math.max(1,Math.round(price*82.5556*100)),active:true});
+    }
    }
    const local=await db("items?select=id,name,skinsflow_item_id,skinsflow_game&skinsflow_game=eq.cs2&limit=10000");
+   const knownIds=new Set((local||[]).map(x=>Number(x.skinsflow_item_id)).filter(Number.isSafeInteger));
+   const newItems=marketItems.filter(x=>!knownIds.has(x.skinsflow_item_id));
+   // Grow the catalog from the live market feed. Existing image_url values are
+   // preserved because this upsert deliberately does not send an image_url field.
+   if(marketItems.length)await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(marketItems),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
    const updates=[];
    for(const item of local||[]){
     const p=prices.get(String(item.name||"").trim().toLowerCase());
     if(item.skinsflow_item_id&&p)updates.push({name:item.name,price_usd:p.price_usd});
    }
-   if(!updates.length)return json(res,200,{updated:0,market_items:prices.size,matched:0,mode:market.mode,market_updated_at:market.data.updated_at||null});
-   const updated=await db("rpc/refresh_item_market_prices",{method:"POST",body:JSON.stringify({p_items:updates,p_usd_to_rub:82.5556})});
-   return json(res,200,{updated:Number(updated)||updates.length,matched:updates.length,market_items:prices.size,mode:market.mode,market_updated_at:market.data.updated_at||null});
+   let updated=0;
+   if(updates.length){
+    const result=await db("rpc/refresh_item_market_prices",{method:"POST",body:JSON.stringify({p_items:updates,p_usd_to_rub:82.5556})});
+    updated=Number(result)||updates.length;
+   }
+   return json(res,200,{updated,added:newItems.length,market_items:prices.size,matched:updates.length,mode:market.mode,market_updated_at:market.data.updated_at||null});
   }catch(error){console.error("SkinsFlow price refresh:",error);return json(res,error.status||502,{error:error.code||"price_refresh_failed",message:error.message})}
  }
  if(path==="purchases"){
