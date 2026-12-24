@@ -2,8 +2,9 @@ const {readSession,db,json}=require("../../lib/api");
 module.exports=async function(req,res){
  try{
   const allowedCases=["start","elite","pro","vip"];
+  const query=req.query||Object.fromEntries(new URLSearchParams(String(req.url||"").split("?")[1]||""));
   if(req.method==="GET"){
-   const caseKey=String(req.query&&req.query.caseKey||"start");
+   const caseKey=String(query.caseKey||"start").trim().toLowerCase();
    if(!allowedCases.includes(caseKey))return json(res,400,{error:"Invalid case"});
    // Read the prize links and item records separately. This avoids relying on
    // PostgREST's embedded relationship cache for the public case contents API.
