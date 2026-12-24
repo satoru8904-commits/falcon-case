@@ -18,9 +18,19 @@
 const $=id=>document.getElementById(id);let catalog={balance_kopecks:0,items:[],inventory:[],market:null},busy=false,selectedTargetId="",spinMode="slow";
 const imageLookupStarted=new Set();
 async function loadMissingImages(){
- // Do not fan out Steam Market lookups for every catalog row during page load.
- // SkinsFlow image URLs are used directly; missing images keep the lightweight fallback icon.
- return;
+ // Resolve missing skin artwork in small batches and persist successful URLs in Supabase.
+ const missing=catalog.items.filter(x=>!x.image_url).slice(0,36);
+ if(!missing.length)return;
+ try{
+  const response=await fetch("/api/upgrade?action=images",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:missing.map(x=>x.id)})});
+  if(!response.ok)return;
+  const data=await response.json();
+  const found=new Map((data.images||[]).filter(x=>x.image_url).map(x=>[String(x.id),x.image_url]));
+  if(!found.size)return;
+  for(const item of catalog.items){const url=found.get(String(item.id));if(url)item.image_url=url;}
+  for(const row of catalog.inventory){const url=found.get(String(row.item.id));if(url)row.item.image_url=url;}
+  renderTargets();renderInventory();
+ }catch(error){console.warn("Skin image lookup failed",error);}
 }
 const money=k=>(Number(k||0)/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽";
 const rubles=k=>(Number(k||0)/100).toLocaleString("ru-RU",{maximumFractionDigits:2})+" ₽";
@@ -68,7 +78,7 @@ function animateServerOutcome(result,chance,mode){
   });
  });
 }
-function skinFallback(name){const n=String(name||"").toLowerCase();if(/knife|нож|bayonet|karambit|daggers/.test(n))return "🔪";if(/gloves|перчат/.test(n))return "🧤";if(/sticker|наклейк/.test(n))return "🎯";if(/case|кейс/.test(n))return "📦";return "🔫"}
+function skinFallback(){return "◇"}
 function render(){
  const s=source(),t=target(),extra=stake(),total=(s?Number(s.item.market_price_kopecks):0)+extra;
  $("balance").textContent=money(catalog.balance_kopecks);
