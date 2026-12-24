@@ -5,7 +5,7 @@
 
 /* CS-style opening sequence */
 .roulette-shell{display:none;margin:24px 0 8px;border:1px solid #34533d;border-radius:16px;background:linear-gradient(180deg,#0b140e,#101c14);padding:14px;overflow:hidden;position:relative;box-shadow:inset 0 0 45px #0008,0 12px 45px #0008}
-.roulette-shell.active{display:block;animation:rouletteIn .45s ease both}
+.roulette-shell.active{display:block;animation:rouletteIn .45s ease both}.roulette-lane{position:relative;margin:10px 0}.roulette-lane .roulette-pointer{position:absolute;z-index:4;left:50%;top:0;bottom:0;width:2px;background:#baffc9;box-shadow:0 0 9px #54f58b,0 0 24px #54f58b;transform:translateX(-50%);pointer-events:none}.roulette-lane .roulette-window{height:126px}
 .roulette-title{text-align:center;color:#a8c8b1;font-size:10px;letter-spacing:.22em;font-weight:900;margin:2px 0 12px}
 .roulette-window{height:126px;overflow:hidden;position:relative;border:1px solid #294532;border-radius:11px;background:linear-gradient(90deg,#070c08,#142219 50%,#070c08)}
 .roulette-window:before{content:"";position:absolute;z-index:3;left:50%;top:0;bottom:0;width:2px;background:#baffc9;box-shadow:0 0 9px #54f58b,0 0 24px #54f58b;transform:translateX(-50%)}
@@ -25,16 +25,11 @@
 </style></head><body><header><div class="wrap nav"><a class="brand" href="./index.html">FALCON <span>CASE</span></a><a class="back" href="./index.html#cases">← ВСЕ КЕЙСЫ</a></div></header>
 <main class="wrap"><div class="head"><div class="eyebrow">FALCON CASE / DROP SYSTEM</div><h1 id="title">FALCON START</h1><p>Выбери, сколько кейсов открыть одновременно</p></div>
 <section class="auth-gate" id="authGate" hidden><h2>СНАЧАЛА ВОЙДИ ЧЕРЕЗ STEAM</h2><p>Открытие кейсов доступно только авторизованным пользователям. После входа вернёшься к этому кейсу.</p><a class="auth-btn" id="steamAuthLink" href="/api/auth/steam">◉ ВОЙТИ ЧЕРЕЗ STEAM</a><p id="authMessage" style="margin-top:14px;font-size:12px"></p><button class="open" id="previewRoulette" type="button" style="margin-top:12px;background:#182b1e;color:#baffc9;border:1px solid #42674a">ПОСМОТРЕТЬ АНИМАЦИЮ РУЛЕТКИ</button><p class="notice">Это только предпросмотр анимации — баланс не списывается и предмет не выдаётся.</p></section><section class="stage" id="caseStage"><div class="case-art" id="art"><img id="caseImage" src="" alt="Анимация кейса"><div class="open-flash" id="openFlash"></div></div><div class="roulette-shell" id="rouletteShell"><div class="roulette-title">FALCON DROP SYSTEM · РУЛЕТКА</div><div class="roulette-pointer"></div><div class="roulette-window" id="rouletteWindow"><div class="roulette-track" id="rouletteTrack"></div></div></div><div class="price" id="price">99 ₽</div><div class="choose">КОЛИЧЕСТВО КЕЙСОВ</div><div class="counts" id="counts"><button class="count active" data-count="1">1</button><button class="count" data-count="2">2</button><button class="count" data-count="3">3</button></div><div class="summary" id="summary">1 кейс · Итого: 99 ₽</div><div class="feedback" id="balanceMessage" role="status" aria-live="polite"></div><button class="open" id="open">ОТКРЫТЬ 1 КЕЙС</button><p class="notice">Демонстрационный режим: реальные предметы, баланс и платежи пока не подключены.</p></section>
-<section class="prize-section" id="prizeSection"><h2>СОДЕРЖИМОЕ КЕЙСА И ШАНСЫ</h2><div class="prize-grid" id="prizeGrid"></div><p class="demo-label">Временные демонстрационные призы и условные цены · Вероятности указаны для каждого открытия</p></section>
+<section class="prize-section" id="prizeSection"><h2>СОДЕРЖИМОЕ КЕЙСА И ШАНСЫ</h2><div class="prize-grid" id="prizeGrid"></div></section>
 <section class="results" id="results"><h2>РЕЗУЛЬТАТ ОТКРЫТИЯ</h2><div class="drops" id="drops"></div></section></main>
 <script>
 const cases={start:{name:'FALCON START',price:99,image:'./assets/cases/falcon-start/animations/start.gif',cls:'start'},elite:{name:'FALCON ELITE',price:499,image:'./assets/cases/falcon-vip/animations/vip.gif?v=case-gif-cycle-v1',cls:'pro'},pro:{name:'FALCON PRO',price:299,image:'./assets/cases/falcon-elite/animations/elite.gif?v=case-gif-cycle-v1',cls:'elite'},vip:{name:'FALCON VIP',price:1499,image:'./assets/cases/falcon-pro/animations/pro.gif?v=case-gif-cycle-v1',cls:'vip'}};
-const prizePools={
- start:[{name:'Falcon Sticker',icon:'🏷️',value:15,chance:45},{name:'Зелёный брелок',icon:'🟢',value:35,chance:30},{name:'Оружейный скин',icon:'🔫',value:75,chance:15},{name:'Редкий скин',icon:'💎',value:250,chance:7},{name:'Нож Shadow',icon:'🔪',value:900,chance:2.5},{name:'Falcon Gold',icon:'🦅',value:3000,chance:.5}],
- elite:[{name:'Falcon Sticker',icon:'🏷️',value:60,chance:35},{name:'Неоновый брелок',icon:'🟢',value:120,chance:30},{name:'Элитный скин',icon:'🔫',value:280,chance:20},{name:'Перчатки',icon:'🧤',value:750,chance:10},{name:'Нож Crimson',icon:'🔪',value:2200,chance:4},{name:'Falcon Ruby',icon:'🦅',value:6500,chance:1}],
- pro:[{name:'Тактический скин',icon:'🔫',value:35,chance:40},{name:'Falcon Charm',icon:'🟢',value:90,chance:30},{name:'Редкий скин',icon:'💎',value:220,chance:18},{name:'Перчатки Pro',icon:'🧤',value:650,chance:8},{name:'Нож Phantom',icon:'🔪',value:1800,chance:3.5},{name:'Falcon Emerald',icon:'🦅',value:5000,chance:.5}],
- vip:[{name:'VIP Sticker',icon:'🏷️',value:180,chance:35},{name:'Золотой брелок',icon:'🟡',value:450,chance:30},{name:'Премиум скин',icon:'🔫',value:1000,chance:20},{name:'Перчатки VIP',icon:'🧤',value:2800,chance:10},{name:'Нож Dragon',icon:'🔪',value:8000,chance:4},{name:'Falcon Diamond',icon:'🦅',value:25000,chance:1}]
-};
+const prizePools={};
 let realPrizePools={};
 async function loadRealPrizePool(){
  try{
@@ -54,18 +49,23 @@ async function loadRealPrizePool(){
   }
  }catch(error){console.warn('Real case prize pool:',error);document.getElementById('prizeGrid').textContent='Не удалось загрузить содержимое кейса';}
 }
-function activePrizePool(){return realPrizePools[key]||prizePools[key]||prizePools.start}
+function activePrizePool(){return realPrizePools[key]||[]}
 function renderPrizePool(){const grid=document.getElementById('prizeGrid');grid.innerHTML='';for(const prize of activePrizePool()){const card=document.createElement('div');card.className='prize-card';const visual=prize.image_url?'<img class="prize-image" src="'+prize.image_url+'" alt="" loading="lazy">':'<div class="prize-icon">◇</div>';card.innerHTML=visual+'<b></b><div class="value">'+prize.value.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽</div><small>Шанс: '+prize.chance.toLocaleString('ru-RU')+'%</small><div class="chance-bar"><i style="width:'+Math.min(100,prize.chance)+'%"></i></div>';card.querySelector('b').textContent=prize.name;grid.appendChild(card);}}
 function prizeIcon(name){const n=String(name||'').toLowerCase();if(n.includes('knife')||n.includes('нож'))return '🔪';if(n.includes('glove')||n.includes('перчат'))return '🧤';if(n.includes('sticker')||n.includes('наклей'))return '🏷️';if(n.includes('charm')||n.includes('брел'))return '🟢';if(n.includes('falcon'))return '🦅';return '🎯';}
 function rarityClass(prize){const value=Number(prize.market_price_kopecks||0)/100;const ratio=value/Math.max(1,item.price);if(ratio>=10)return 'ultra';if(ratio>=4)return 'rare';if(ratio>=1.5)return 'epic';return '';}
 function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 async function playOpeningRoulette(wins){
- const shell=document.getElementById('rouletteShell'),track=document.getElementById('rouletteTrack'),art=document.getElementById('art'),flash=document.getElementById('openFlash');
- shell.className='roulette-shell active';track.innerHTML='';track.style.transition='none';track.style.transform='translateX(0)';
+ const shell=document.getElementById('rouletteShell'),art=document.getElementById('art'),flash=document.getElementById('openFlash');
+ shell.className='roulette-shell active';shell.innerHTML='<div class="roulette-title">FALCON DROP SYSTEM · РУЛЕТКА</div>';
  art.classList.add('charging');await sleep(950);art.classList.remove('charging');art.classList.add('burst');flash.classList.remove('go');void flash.offsetWidth;flash.classList.add('go');await sleep(520);art.classList.remove('burst');
- for(let w=0;w<wins.length;w++){
-  const winner=wins[w],pool=activePrizePool(),winIndex=34;
-  const fillerCount=46;
+ const pool=activePrizePool();
+ const lanes=wins.map((winner,index)=>{
+  const lane=document.createElement('div');lane.className='roulette-lane';
+  const pointer=document.createElement('div');pointer.className='roulette-pointer';
+  const viewport=document.createElement('div');viewport.className='roulette-window';
+  const track=document.createElement('div');track.className='roulette-track';
+  viewport.appendChild(track);lane.append(pointer,viewport);shell.appendChild(lane);
+  const winIndex=34,fillerCount=46;
   for(let i=0;i<fillerCount;i++){
    const p=pool[Math.floor(Math.random()*pool.length)],isWinner=i===winIndex;
    const name=isWinner?winner.item_name:p.name,image=isWinner?winner.image_url:p.image_url;
@@ -74,15 +74,15 @@ async function playOpeningRoulette(wins){
    const visual=image?'<img class="roulette-image" src="'+image+'" alt="">':'<div class="ri">◇</div>';
    cell.innerHTML=visual+'<b></b><small>'+price.toLocaleString('ru-RU')+' ₽</small>';cell.querySelector('b').textContent=name;track.appendChild(cell);
   }
-  shell.classList.remove('rare','ultra');const rarity=rarityClass(winner);if(rarity)shell.classList.add(rarity);
-  const cell=track.children[winIndex],viewport=document.getElementById('rouletteWindow');
+  const rarity=rarityClass(winner);if(rarity)lane.classList.add(rarity);
+  return {lane,track,viewport,cell:track.children[winIndex]};
+ });
+ await Promise.all(lanes.map(async({track,viewport,cell})=>{
   const target=viewport.clientWidth/2-(cell.offsetLeft+cell.offsetWidth/2);
   track.style.transition='none';track.style.transform='translateX(0)';void track.offsetWidth;
   await sleep(80);track.style.transition='transform 5.2s cubic-bezier(.08,.78,.12,1)';track.style.transform='translateX('+target+'px)';
-  await sleep(5350);
-  cell.classList.add('winner');await sleep(420);
-  if(w<wins.length-1){await sleep(450);track.innerHTML='';track.style.transition='none';track.style.transform='translateX(0)';}
- }
+  await sleep(5350);cell.classList.add('winner');
+ }));
  await sleep(500);shell.classList.remove('active');
 }
 function rollPrize(){const pool=activePrizePool();const roll=Math.random()*100;let sum=0;for(const prize of pool){sum+=prize.chance;if(roll<sum)return prize;}return pool[pool.length-1];}
