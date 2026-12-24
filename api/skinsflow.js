@@ -1,6 +1,6 @@
 const crypto=require("crypto");
 const {env,readSession,db,json}=require("../lib/api");
-const {skinsflow}=require("../../lib/skinsflow");
+const {skinsflow}=require("../lib/skinsflow");
 module.exports.config={api:{bodyParser:false}};
 
 let cs2ImageMapPromise=null;
