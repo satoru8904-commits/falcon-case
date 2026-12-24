@@ -19,7 +19,7 @@ const $=id=>document.getElementById(id);let catalog={balance_kopecks:0,items:[],
 const imageLookupStarted=new Set();let targetVisibleLimit=120;
 async function loadMissingImages(){
  // Backfill every missing image in the loaded CS2 catalog, not only the first page.
- const pending=catalog.items.filter(x=>!x.image_url).slice(0,72);
+ const pending=catalog.items.filter(x=>!x.image_url);
  if(!pending.length)return;
  let completed=0,foundTotal=0;
  for(let offset=0;offset<pending.length;offset+=36){
