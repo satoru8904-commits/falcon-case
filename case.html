@@ -33,9 +33,18 @@ const prizePools={};
 let realPrizePools={};
 async function loadRealPrizePool(){
  try{
-  const response=await fetch('/api/cases/open?caseKey='+encodeURIComponent(key),{credentials:'same-origin',cache:'no-store'});
-  if(!response.ok)throw new Error('Не удалось загрузить реальные призы');
-  const data=await response.json();
+  let response=null,data=null,lastError=null;
+  for(let attempt=0;attempt<3;attempt++){
+   try{
+    response=await fetch('/api/cases/open?caseKey='+encodeURIComponent(key)+'&v=2',{credentials:'same-origin',cache:'no-store'});
+    if(!response.ok)throw new Error('API кейсов вернул HTTP '+response.status);
+    data=await response.json();
+    if(!Array.isArray(data.prizes))throw new Error('API кейсов вернул неверный формат');
+    if(data.prizes.length)break;
+    throw new Error('API пока не вернул призы для '+key.toUpperCase());
+   }catch(error){lastError=error;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));}
+  }
+  if(!data||!Array.isArray(data.prizes)||!data.prizes.length)throw lastError||new Error('Для этого кейса пока нет призов');
   let prizes=(data.prizes||[]).map(p=>({name:p.name,image_url:p.image_url,value:Number(p.market_price_kopecks||0)/100,market_price_kopecks:Number(p.market_price_kopecks||0),chance:Number(p.chance),item_id:p.item_id}));
   if(!prizes.length)throw new Error('Для этого кейса пока нет призов');
   realPrizePools[key]=prizes;renderPrizePool();
@@ -47,7 +56,7 @@ async function loadRealPrizePool(){
     if(refreshed.ok){const rd=await refreshed.json();prizes=(rd.prizes||[]).map(p=>({name:p.name,image_url:p.image_url,value:Number(p.market_price_kopecks||0)/100,market_price_kopecks:Number(p.market_price_kopecks||0),chance:Number(p.chance),item_id:p.item_id}));realPrizePools[key]=prizes;renderPrizePool();}
    }
   }
- }catch(error){console.warn('Real case prize pool:',error);document.getElementById('prizeGrid').textContent='Не удалось загрузить содержимое кейса';}
+ }catch(error){console.warn('Real case prize pool:',error);document.getElementById('prizeGrid').textContent='Не удалось загрузить призы: '+String(error&&error.message||'ошибка API');}
 }
 function activePrizePool(){return realPrizePools[key]||[]}
 function renderPrizePool(){const grid=document.getElementById('prizeGrid');grid.innerHTML='';for(const prize of activePrizePool()){const card=document.createElement('div');card.className='prize-card';const visual=prize.image_url?'<img class="prize-image" src="'+prize.image_url+'" alt="" loading="lazy">':'<div class="prize-icon">◇</div>';card.innerHTML=visual+'<b></b><div class="value">'+prize.value.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽</div><small>Шанс: '+prize.chance.toLocaleString('ru-RU')+'%</small><div class="chance-bar"><i style="width:'+Math.min(100,prize.chance)+'%"></i></div>';card.querySelector('b').textContent=prize.name;grid.appendChild(card);}}
@@ -133,7 +142,7 @@ async function checkAuth(){
   if(!r.ok)throw new Error('not-authenticated');
   const data=await r.json();
   if(!data.authenticated)throw new Error('not-authenticated');
-  isAuthenticated=true;gate.hidden=true;stage.classList.remove('locked');loadRealPrizePool();
+  isAuthenticated=true;gate.hidden=true;stage.classList.remove('locked');
  }catch{
   isAuthenticated=false;gate.hidden=false;stage.classList.add('locked');
   document.getElementById('authMessage').textContent='Войдите в Steam, чтобы выбрать количество и открыть кейс.';
