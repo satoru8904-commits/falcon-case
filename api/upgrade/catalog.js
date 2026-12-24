@@ -36,7 +36,7 @@ module.exports=async function(req,res){try{
 
  const [profile,inventory,market,rate]=await Promise.all([
   db("profiles?steam_id=eq."+encodeURIComponent(session.steamId)+"&select=balance_kopecks"),
-  db("inventory?steam_id=eq."+encodeURIComponent(session.steamId)+"&status=eq.available&select=id,created_at,item:items(id,name,image_url,market_price_kopecks)&order=created_at.desc"),
+  db("inventory?steam_id=eq."+encodeURIComponent(session.steamId)+"&status=eq.available&select=id,created_at,item:items!inner(id,name,image_url,market_price_kopecks,skinsflow_game)&item.skinsflow_game=eq.cs2&order=created_at.desc"),
   skinsflow("/market/search?game=cs2&sort_by=price"),
   usdRubRate()
  ]);
@@ -48,7 +48,7 @@ module.exports=async function(req,res){try{
  if(!rows.length)throw new Error("В ответе SkinsFlow нет корректных предложений");
  await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(rows),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
  const [items]=await Promise.all([
-  db("items?skinsflow_game=eq.cs2&active=eq.true&select=id,name,image_url,market_price_kopecks,skinsflow_price_usd,skinsflow_item_id&order=market_price_kopecks.asc"),
+  db("items?skinsflow_game=eq.cs2&skinsflow_item_id=not.is.null&active=eq.true&select=id,name,image_url,market_price_kopecks,skinsflow_price_usd,skinsflow_item_id&order=market_price_kopecks.asc"),
  ]);
  return json(res,200,{balance_kopecks:Number(profile[0].balance_kopecks||0),items:items||[],inventory:inventory||[],market:{source:"SkinsFlow",images_source:"cs2.sh",images_enabled:Boolean(process.env.CS2SH_API_KEY),images_matched:rows.filter(x=>!!x.image_url).length,mode:market.mode,game:"cs2",count:(items||[]).length,offers_synced:rows.length,usd_rub_rate:rate,updated_at:new Date().toISOString()}});
 }catch(e){
