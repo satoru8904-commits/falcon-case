@@ -165,3 +165,29 @@ end;$function$;
 drop function if exists public.falcon_upgrade_attempt(text,bigint,bigint,bigint);
 revoke all on function public.falcon_upgrade_attempt(text,bigint,bigint,bigint,uuid) from public,anon,authenticated;
 grant execute on function public.falcon_upgrade_attempt(text,bigint,bigint,bigint,uuid) to service_role;
+
+-- Protected service-role RPC used by the hourly SkinsFlow price refresh.
+create or replace function public.refresh_item_market_prices(p_items jsonb, p_usd_to_rub numeric default 82.5556)
+returns integer
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_count integer;
+begin
+  update public.items as i
+  set skinsflow_price_usd = x.price_usd,
+      market_price_kopecks = round(x.price_usd * p_usd_to_rub * 100)::bigint,
+      skinsflow_synced_at = now()
+  from jsonb_to_recordset(p_items) as x(name text, price_usd numeric)
+  where lower(i.name) = lower(x.name)
+    and i.skinsflow_game = 'cs2'
+    and i.skinsflow_item_id is not null
+    and x.price_usd > 0;
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+revoke all on function public.refresh_item_market_prices(jsonb,numeric) from public, anon, authenticated;
+grant execute on function public.refresh_item_market_prices(jsonb,numeric) to service_role;
