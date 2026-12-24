@@ -61,11 +61,14 @@ async function catalog(req,res){
   if(name.length>=3){
    query.set("name",name);query.set("limit","100");query.set("offset",String(offset));
   }else{
-   // SkinsFlow requires at least one search constraint. An explicit zero lower bound
-   // makes the default catalog request valid without forcing a name query.
-   query.set("price_from",(minRub/ rate).toFixed(4));
-   if(Number.isFinite(maxRub))query.set("price_to",(maxRub/rate).toFixed(4));
-   query.set("sort_by",String(params.sort||"desc")==="desc"?"-price":"price");
+   // An unfiltered market request is valid in SkinsFlow. Do not send price_from=0:
+   // the provider treats it as an invalid filter and returns HTTP 422.
+   // Only activate filter mode when the visitor actually supplied a price bound.
+   const hasMin=params.min_price!=null&&String(params.min_price).trim()!==""&&minRub>0;
+   const hasMax=params.max_price!=null&&String(params.max_price).trim()!=="";
+   if(hasMin)query.set("price_from",(minRub/rate).toFixed(4));
+   if(hasMax)query.set("price_to",(maxRub/rate).toFixed(4));
+   if(hasMin||hasMax)query.set("sort_by",String(params.sort||"desc")==="desc"?"-price":"price");
    if(cursor)query.set("cursor",cursor);
   }
   const result=await skinsflow("/market/search?"+query.toString());
