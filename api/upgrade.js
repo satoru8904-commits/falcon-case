@@ -12,7 +12,7 @@ function readUsdPrice(x){
 
 const skinCatalogCache={promise:null};
 function normalizeSkinName(value){
- return String(value||"").normalize("NFKC").toLowerCase().replace(/^★\\s*/,"").replace(/^stattrak™?\\s*/,"").replace(/^souvenir\\s*/,"").replace(/\\s*\\((factory new|minimal wear|field-tested|well-worn|battle-scarred)\\)$/i,"").replace(/\\s+/g," ").trim();
+ return String(value||"").normalize("NFKC").toLowerCase().replace(/^★\s*/,"").replace(/^stattrak™?\s*/,"").replace(/^souvenir\s*/,"").replace(/\s*\((factory new|minimal wear|field-tested|well-worn|battle-scarred)\)$/i,"").replace(/\s+/g," ").trim();
 }
 async function loadSkinImageCatalog(){
  if(!skinCatalogCache.promise){
@@ -41,7 +41,7 @@ async function loadSkinImageCatalog(){
 async function steamImage(name){
  try{
   const map=await loadSkinImageCatalog();
-  const exact=String(name||"").normalize("NFKC").toLowerCase().replace(/\\s+/g," ").trim();
+  const exact=String(name||"").normalize("NFKC").toLowerCase().replace(/\s+/g," ").trim();
   const normalized=normalizeSkinName(name);
   return map.get(exact)||map.get(normalized)||null;
  }catch(error){console.warn("CS2 catalog image lookup failed for",name,error&&error.message);return null;}
