@@ -24,32 +24,38 @@ function animateServerOutcome(result,chance,mode){
   const computed=getComputedStyle(disc).transform;
   let current=0;
   if(computed&&computed!=="none"){
-   const values=computed.match(/matrix\\(([^)]+)\\)/);
+   const values=computed.match(/matrix\(([^)]+)\)/);
    if(values){const parts=values[1].split(",").map(Number);current=Math.atan2(parts[1],parts[0])*180/Math.PI;}
   }
-  disc.style.animation="none";
+  wheel.classList.remove("spinning");
   disc.style.transition="none";
   disc.style.transform="rotate("+current+"deg)";
-  wheel.classList.remove("spinning");
   void disc.offsetWidth;
   const winAngle=Math.max(0,Math.min(270,Number(chance)||0)*3.6);
   const desired=result==="success"?(winAngle/2):(winAngle+(360-winAngle)/2);
   const stopAt=((360-desired)%360+360)%360;
   const currentNorm=((current%360)+360)%360;
   const alignment=(stopAt-currentNorm+360)%360;
-  const turns=mode==="fast"?1.15:3.35;
+  const fast=mode==="fast";
+  const turns=fast?1.15:3.35;
+  const duration=fast?1750:5000;
   const finalAngle=current+turns*360+alignment;
-  const duration=mode==="fast"?1750:5900;
-  const easing=mode==="fast"?"cubic-bezier(.18,.82,.22,1)":"cubic-bezier(.10,.72,.12,1)";
+  const easing=fast?"cubic-bezier(.18,.82,.22,1)":"cubic-bezier(.12,.62,.16,1)";
+  let done=false,timer;
+  const finish=()=>{
+   if(done)return;done=true;
+   clearTimeout(timer);
+   disc.removeEventListener("transitionend",onEnd);
+   disc.style.transition="none";
+   resolve();
+  };
+  const onEnd=e=>{if(e.propertyName==="transform")finish()};
+  disc.addEventListener("transitionend",onEnd);
+  timer=setTimeout(finish,duration+250);
   requestAnimationFrame(()=>{
    disc.style.transition="transform "+duration+"ms "+easing;
    requestAnimationFrame(()=>{disc.style.transform="rotate("+finalAngle+"deg)";});
   });
-  let done=false;
-  const finish=()=>{if(done)return;done=true;disc.removeEventListener("transitionend",onEnd);disc.style.transition="none";resolve()};
-  const onEnd=e=>{if(e.propertyName==="transform")finish()};
-  disc.addEventListener("transitionend",onEnd);
-  setTimeout(finish,duration+350);
  });
 }
 function render(){
