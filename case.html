@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d09"><title>Открытие кейса — FALCON CASE</title>
 <style>
-:root{--bg:#080d09;--panel:#101912;--line:#26392c;--green:#54f58b;--muted:#9aab9f;--white:#f3fff6}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#173b25,transparent 45%),var(--bg);color:var(--white);font:15px/1.5 Inter,system-ui,sans-serif}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}.wrap{width:min(1080px,calc(100% - 30px));margin:auto}header{height:70px;border-bottom:1px solid #1c2b21;display:flex;align-items:center}.nav{display:flex;justify-content:space-between;align-items:center}.brand{font-weight:900;letter-spacing:.13em}.brand span{color:var(--green)}.back{color:#b7c7bc;border:1px solid var(--line);padding:9px 13px;border-radius:9px;font-size:12px}.head{text-align:center;padding:36px 0 20px}.eyebrow{font-size:10px;letter-spacing:.24em;color:var(--green);font-weight:800}.head h1{font-size:clamp(28px,5vw,48px);margin:8px 0 3px;letter-spacing:-.04em}.head p{color:var(--muted);margin:0}.stage{border:1px solid #294331;background:linear-gradient(145deg,#14251a,#0c130e);border-radius:20px;padding:22px;box-shadow:0 20px 60px #0005}.case-art{height:180px;display:grid;place-items:center;position:relative;overflow:hidden}.case-art:before,.case-art:after{content:"";position:absolute;border:1px solid #54f58b2c;border-radius:50%;width:210px;height:210px}.case-art:after{width:155px;height:155px}.case-art img{position:relative;z-index:1;max-height:170px;max-width:90%;object-fit:contain;filter:drop-shadow(0 0 25px #54f58b40)}.case-art img.pro-gif{transform:scale(.9)}.case-art.vip img{transform:scale(1.1)}.case-art img.elite-gif{max-height:102px}.case-art.start{background:radial-gradient(circle,#67371955,transparent 65%)}.case-art.elite{background:radial-gradient(circle,#244d6855,transparent 65%)}.case-art.pro{background:radial-gradient(circle,#52287955,transparent 65%)}.case-art.vip{background:radial-gradient(circle,#68242a55,transparent 65%)}.price{text-align:center;color:var(--green);font-size:20px;font-weight:900;margin:8px}.choose{text-align:center;margin:23px 0 10px;font-weight:800}.counts{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}.count{min-width:48px;padding:10px 13px;border:1px solid #34483a;background:#111a14;color:#dcebe0;border-radius:9px;font-weight:800}.count.active{background:var(--green);border-color:var(--green);color:#07120a}.summary{text-align:center;color:var(--muted);font-size:12px;margin:12px 0}.feedback{display:none;text-align:center;margin:12px auto 0;padding:10px 13px;max-width:520px;border:1px solid #8b4545;background:#321919;color:#ffb8b8;border-radius:9px;font-size:13px;font-weight:700}.feedback.show{display:block}.open{display:block;margin:0 auto;border:0;background:var(--green);color:#07120a;padding:14px 28px;border-radius:10px;font-weight:900;min-width:220px;box-shadow:0 8px 30px #54f58b25}.open:disabled{opacity:.6;cursor:wait}.notice{text-align:center;color:#819487;font-size:11px;margin:16px 0 0}.auth-gate{border:1px solid #35583e;background:linear-gradient(145deg,#14251a,#0c130e);border-radius:16px;padding:28px;text-align:center;margin:18px 0}.auth-gate h2{margin:0 0 8px}.auth-gate p{color:var(--muted);margin:0 auto 18px;max-width:520px}.auth-btn{display:inline-block;background:var(--green);color:#07120a;padding:14px 24px;border-radius:10px;font-weight:900}.locked{opacity:.35;pointer-events:none;filter:grayscale(.5)}[hidden]{display:none!important}.results{display:none;margin:22px 0 45px}.results.show{display:block}.results h2{text-align:center;font-size:20px}.drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.prize-section{margin:24px 0 44px}.prize-section h2{text-align:center;font-size:20px}.prize-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.prize-card{border:1px solid var(--line);background:#101912;border-radius:12px;padding:13px;text-align:center}.prize-icon{font-size:28px}.prize-image{width:100%;height:78px;object-fit:contain;display:block;margin:0 auto 6px}.roulette-image{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 3px 8px #000)}.prize-card b{display:block;font-size:12px;margin:5px 0}.prize-card .value{color:var(--green);font-weight:800;font-size:12px}.prize-card small{display:block;color:var(--muted);margin-top:4px}.chance-bar{height:4px;background:#25382b;border-radius:5px;margin-top:9px;overflow:hidden}.chance-bar i{display:block;height:100%;background:var(--green)}.demo-label{color:#829589;text-align:center;font-size:11px;margin:8px 0 0}.drop{background:#111a14;border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center;animation:pop .35s ease both}.drop .item{font-size:30px}.drop b{display:block;margin-top:5px;font-size:12px}.drop small{color:var(--green)}@keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@media(max-width:520px){.stage{padding:13px}.case-art{height:150px}.case-art img{max-height:140px}.count{min-width:42px;padding:9px 11px}}
+:root{--bg:#080d09;--panel:#101912;--line:#26392c;--green:#54f58b;--muted:#9aab9f;--white:#f3fff6}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#173b25,transparent 45%),var(--bg);color:var(--white);font:15px/1.5 Inter,system-ui,sans-serif}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}.wrap{width:min(1080px,calc(100% - 30px));margin:auto}header{height:70px;border-bottom:1px solid #1c2b21;display:flex;align-items:center}.nav{display:flex;justify-content:space-between;align-items:center}.brand{font-weight:900;letter-spacing:.13em}.brand span{color:var(--green)}.back{color:#b7c7bc;border:1px solid var(--line);padding:9px 13px;border-radius:9px;font-size:12px}.head{text-align:center;padding:36px 0 20px}.eyebrow{font-size:10px;letter-spacing:.24em;color:var(--green);font-weight:800}.head h1{font-size:clamp(28px,5vw,48px);margin:8px 0 3px;letter-spacing:-.04em}.head p{color:var(--muted);margin:0}.stage{border:1px solid #294331;background:linear-gradient(145deg,#14251a,#0c130e);border-radius:20px;padding:22px;box-shadow:0 20px 60px #0005}.case-art{height:180px;display:grid;place-items:center;position:relative;overflow:hidden}.case-art:before,.case-art:after{content:"";position:absolute;border:1px solid #54f58b2c;border-radius:50%;width:210px;height:210px}.case-art:after{width:155px;height:155px}.case-art img{position:relative;z-index:1;max-height:170px;max-width:90%;object-fit:contain;filter:drop-shadow(0 0 25px #54f58b40)}.case-art img.pro-gif{transform:scale(.9)}.case-art.vip img{transform:scale(1.1)}.case-art img.elite-gif{max-height:102px}.case-art.start{background:radial-gradient(circle,#67371955,transparent 65%)}.case-art.elite{background:radial-gradient(circle,#244d6855,transparent 65%)}.case-art.pro{background:radial-gradient(circle,#52287955,transparent 65%)}.case-art.vip{background:radial-gradient(circle,#68242a55,transparent 65%)}.price{text-align:center;color:var(--green);font-size:20px;font-weight:900;margin:8px}.sound-row{display:flex;justify-content:center;align-items:center;margin:5px 0 14px}.sound-toggle{border:1px solid #365540;background:#142219;color:#baffc9;border-radius:999px;padding:7px 13px;font-size:10px;font-weight:900;letter-spacing:.1em;transition:background .2s,border-color .2s}.sound-toggle[aria-pressed="false"]{color:#9aab9f;border-color:#344238;background:#101712}.sound-toggle:focus-visible{outline:2px solid var(--green);outline-offset:3px}.sound-hint{color:#819487;font-size:10px;margin-left:8px}@media(prefers-reduced-motion:reduce){.sound-toggle{transition:none}}.choose{text-align:center;margin:23px 0 10px;font-weight:800}.counts{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}.count{min-width:48px;padding:10px 13px;border:1px solid #34483a;background:#111a14;color:#dcebe0;border-radius:9px;font-weight:800}.count.active{background:var(--green);border-color:var(--green);color:#07120a}.summary{text-align:center;color:var(--muted);font-size:12px;margin:12px 0}.feedback{display:none;text-align:center;margin:12px auto 0;padding:10px 13px;max-width:520px;border:1px solid #8b4545;background:#321919;color:#ffb8b8;border-radius:9px;font-size:13px;font-weight:700}.feedback.show{display:block}.open{display:block;margin:0 auto;border:0;background:var(--green);color:#07120a;padding:14px 28px;border-radius:10px;font-weight:900;min-width:220px;box-shadow:0 8px 30px #54f58b25}.open:disabled{opacity:.6;cursor:wait}.notice{text-align:center;color:#819487;font-size:11px;margin:16px 0 0}.auth-gate{border:1px solid #35583e;background:linear-gradient(145deg,#14251a,#0c130e);border-radius:16px;padding:28px;text-align:center;margin:18px 0}.auth-gate h2{margin:0 0 8px}.auth-gate p{color:var(--muted);margin:0 auto 18px;max-width:520px}.auth-btn{display:inline-block;background:var(--green);color:#07120a;padding:14px 24px;border-radius:10px;font-weight:900}.locked{opacity:.35;pointer-events:none;filter:grayscale(.5)}[hidden]{display:none!important}.results{display:none;margin:22px 0 45px}.results.show{display:block}.results h2{text-align:center;font-size:20px}.drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.prize-section{margin:24px 0 44px}.prize-section h2{text-align:center;font-size:20px}.prize-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.prize-card{border:1px solid var(--line);background:#101912;border-radius:12px;padding:13px;text-align:center}.prize-icon{font-size:28px}.prize-image{width:100%;height:78px;object-fit:contain;display:block;margin:0 auto 6px}.roulette-image{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 3px 8px #000)}.prize-card b{display:block;font-size:12px;margin:5px 0}.prize-card .value{color:var(--green);font-weight:800;font-size:12px}.prize-card small{display:block;color:var(--muted);margin-top:4px}.chance-bar{height:4px;background:#25382b;border-radius:5px;margin-top:9px;overflow:hidden}.chance-bar i{display:block;height:100%;background:var(--green)}.demo-label{color:#829589;text-align:center;font-size:11px;margin:8px 0 0}.drop{background:#111a14;border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center;animation:pop .35s ease both}.drop .item{font-size:30px}.drop b{display:block;margin-top:5px;font-size:12px}.drop small{color:var(--green)}@keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@media(max-width:520px){.stage{padding:13px}.case-art{height:150px}.case-art img{max-height:140px}.count{min-width:42px;padding:9px 11px}}
 
 /* CS-style opening sequence */
 .roulette-shell{display:none;margin:24px 0 8px;border:1px solid #34533d;border-radius:16px;background:linear-gradient(180deg,#0b140e,#101c14);padding:14px;overflow:hidden;position:relative;box-shadow:inset 0 0 45px #0008,0 12px 45px #0008}
@@ -24,7 +24,7 @@
 @media(max-width:520px){.roulette-shell{padding:9px}.roulette-window{height:112px}.roulette-cell{flex-basis:94px}.roulette-cell .ri{font-size:27px}}
 </style></head><body><header><div class="wrap nav"><a class="brand" href="./index.html">FALCON <span>CASE</span></a><a class="back" href="./index.html#cases">← ВСЕ КЕЙСЫ</a></div></header>
 <main class="wrap"><div class="head"><div class="eyebrow">FALCON CASE / DROP SYSTEM</div><h1 id="title">FALCON START</h1><p>Выбери, сколько кейсов открыть одновременно</p></div>
-<section class="auth-gate" id="authGate" hidden><h2>СНАЧАЛА ВОЙДИ ЧЕРЕЗ STEAM</h2><p>Открытие кейсов доступно только авторизованным пользователям. После входа вернёшься к этому кейсу.</p><a class="auth-btn" id="steamAuthLink" href="/api/auth/steam">◉ ВОЙТИ ЧЕРЕЗ STEAM</a><p id="authMessage" style="margin-top:14px;font-size:12px"></p><button class="open" id="previewRoulette" type="button" style="margin-top:12px;background:#182b1e;color:#baffc9;border:1px solid #42674a">ПОСМОТРЕТЬ АНИМАЦИЮ РУЛЕТКИ</button><p class="notice">Это только предпросмотр анимации — баланс не списывается и предмет не выдаётся.</p></section><section class="stage" id="caseStage"><div class="case-art" id="art"><img id="caseImage" src="" alt="Анимация кейса"><div class="open-flash" id="openFlash"></div></div><div class="roulette-shell" id="rouletteShell"><div class="roulette-title">FALCON DROP SYSTEM · РУЛЕТКА</div><div class="roulette-pointer"></div><div class="roulette-window" id="rouletteWindow"><div class="roulette-track" id="rouletteTrack"></div></div></div><div class="price" id="price">99 ₽</div><div class="choose">КОЛИЧЕСТВО КЕЙСОВ</div><div class="counts" id="counts"><button class="count active" data-count="1">1</button><button class="count" data-count="2">2</button><button class="count" data-count="3">3</button></div><div class="summary" id="summary">1 кейс · Итого: 99 ₽</div><div class="feedback" id="balanceMessage" role="status" aria-live="polite"></div><button class="open" id="open">ОТКРЫТЬ 1 КЕЙС</button><p class="notice">Демонстрационный режим: реальные предметы, баланс и платежи пока не подключены.</p></section>
+<section class="auth-gate" id="authGate" hidden><h2>СНАЧАЛА ВОЙДИ ЧЕРЕЗ STEAM</h2><p>Открытие кейсов доступно только авторизованным пользователям. После входа вернёшься к этому кейсу.</p><a class="auth-btn" id="steamAuthLink" href="/api/auth/steam">◉ ВОЙТИ ЧЕРЕЗ STEAM</a><p id="authMessage" style="margin-top:14px;font-size:12px"></p><button class="open" id="previewRoulette" type="button" style="margin-top:12px;background:#182b1e;color:#baffc9;border:1px solid #42674a">ПОСМОТРЕТЬ АНИМАЦИЮ РУЛЕТКИ</button><p class="notice">Это только предпросмотр анимации — баланс не списывается и предмет не выдаётся.</p></section><section class="stage" id="caseStage"><div class="case-art" id="art"><img id="caseImage" src="" alt="Анимация кейса"><div class="open-flash" id="openFlash"></div></div><div class="roulette-shell" id="rouletteShell"><div class="roulette-title">FALCON DROP SYSTEM · РУЛЕТКА</div><div class="roulette-pointer"></div><div class="roulette-window" id="rouletteWindow"><div class="roulette-track" id="rouletteTrack"></div></div></div><div class="price" id="price">99 ₽</div><div class="sound-row"><button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true" aria-label="Выключить звуки рулетки">♫ ЗВУК: ВКЛ</button><span class="sound-hint">тики · прокрутка · выигрыш</span></div><div class="choose">КОЛИЧЕСТВО КЕЙСОВ</div><div class="counts" id="counts"><button class="count active" data-count="1">1</button><button class="count" data-count="2">2</button><button class="count" data-count="3">3</button></div><div class="summary" id="summary">1 кейс · Итого: 99 ₽</div><div class="feedback" id="balanceMessage" role="status" aria-live="polite"></div><button class="open" id="open">ОТКРЫТЬ 1 КЕЙС</button><p class="notice">Демонстрационный режим: реальные предметы, баланс и платежи пока не подключены.</p></section>
 <section class="prize-section" id="prizeSection"><h2>СОДЕРЖИМОЕ КЕЙСА И ШАНСЫ</h2><div class="prize-grid" id="prizeGrid"></div></section>
 <section class="results" id="results"><h2>РЕЗУЛЬТАТ ОТКРЫТИЯ</h2><div class="drops" id="drops"></div></section></main>
 <script>
@@ -63,6 +63,80 @@ function renderPrizePool(){const grid=document.getElementById('prizeGrid');grid.
 function prizeIcon(name){const n=String(name||'').toLowerCase();if(n.includes('knife')||n.includes('нож'))return '🔪';if(n.includes('glove')||n.includes('перчат'))return '🧤';if(n.includes('sticker')||n.includes('наклей'))return '🏷️';if(n.includes('charm')||n.includes('брел'))return '🟢';if(n.includes('falcon'))return '🦅';return '🎯';}
 function rarityClass(prize){const value=Number(prize.market_price_kopecks||0)/100;const ratio=value/Math.max(1,item.price);if(ratio>=10)return 'ultra';if(ratio>=4)return 'rare';if(ratio>=1.5)return 'epic';return '';}
 function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+
+let caseSoundEnabled=true,caseAudio=null,spinNoiseBuffer=null;
+try{caseSoundEnabled=localStorage.getItem('falcon-case-sound')!=='off'}catch{}
+function syncSoundButton(){const b=document.getElementById('soundToggle');if(!b)return;b.textContent=caseSoundEnabled?'♫ ЗВУК: ВКЛ':'♫ ЗВУК: ВЫКЛ';b.setAttribute('aria-pressed',String(caseSoundEnabled));b.setAttribute('aria-label',caseSoundEnabled?'Выключить звуки рулетки':'Включить звуки рулетки');}
+function unlockCaseAudio(){
+ if(!caseSoundEnabled)return null;
+ try{
+  const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return null;
+  if(!caseAudio)caseAudio=new AudioCtor();
+  if(caseAudio.state==='suspended')caseAudio.resume().catch(()=>{});
+  return caseAudio;
+ }catch{return null}
+}
+function makeSpinNoise(ctx){
+ if(spinNoiseBuffer)return spinNoiseBuffer;
+ const length=Math.max(1,Math.floor(ctx.sampleRate*.8)),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+ for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*.55;
+ spinNoiseBuffer=buffer;return buffer;
+}
+function playSpinWhoosh(duration=5.2){
+ const ctx=unlockCaseAudio();if(!ctx||ctx.state!=='running')return;
+ try{
+  const now=ctx.currentTime,source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+  source.buffer=makeSpinNoise(ctx);source.loop=true;filter.type='lowpass';filter.frequency.setValueAtTime(380,now);filter.frequency.exponentialRampToValueAtTime(1250,now+Math.min(1.25,duration*.25));filter.frequency.exponentialRampToValueAtTime(520,now+duration);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.022,now+.32);gain.gain.setValueAtTime(.018,now+duration*.62);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);source.start(now);source.stop(now+duration+.03);
+ }catch{}
+}
+function playSpinTick(){
+ const ctx=caseAudio;if(!caseSoundEnabled||!ctx||ctx.state!=='running')return;
+ try{
+  const now=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain(),body=ctx.createOscillator(),bodyGain=ctx.createGain();
+  osc.type='triangle';osc.frequency.setValueAtTime(1550+Math.random()*260,now);osc.frequency.exponentialRampToValueAtTime(760+Math.random()*100,now+.038);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.032,now+.003);gain.gain.exponentialRampToValueAtTime(.0001,now+.052);
+  body.type='sine';body.frequency.setValueAtTime(230+Math.random()*45,now);body.frequency.exponentialRampToValueAtTime(145,now+.035);
+  bodyGain.gain.setValueAtTime(.0001,now);bodyGain.gain.linearRampToValueAtTime(.012,now+.004);bodyGain.gain.exponentialRampToValueAtTime(.0001,now+.045);
+  osc.connect(gain);gain.connect(ctx.destination);body.connect(bodyGain);bodyGain.connect(ctx.destination);
+  osc.start(now);osc.stop(now+.06);body.start(now);body.stop(now+.052);
+ }catch{}
+}
+function playWinChime(){
+ const ctx=caseAudio;if(!caseSoundEnabled||!ctx||ctx.state!=='running')return;
+ try{
+  const now=ctx.currentTime,notes=[659.25,830.61,987.77];
+  notes.forEach((frequency,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain(),at=now+i*.085;osc.type='sine';osc.frequency.setValueAtTime(frequency,at);gain.gain.setValueAtTime(.0001,at);gain.gain.linearRampToValueAtTime(.045,at+.012);gain.gain.exponentialRampToValueAtTime(.0001,at+.34);osc.connect(gain);gain.connect(ctx.destination);osc.start(at);osc.stop(at+.36);});
+ }catch{}
+}
+function animateWheelTicks(track,viewport,duration){
+ return new Promise(resolve=>{
+  if(!caseSoundEnabled||!caseAudio||caseAudio.state!=='running'){resolve();return;}
+  const first=track.firstElementChild;if(!first){resolve();return;}
+  const initialLeft=track.getBoundingClientRect().left;
+  const firstCenter=first.offsetLeft-track.offsetLeft+first.offsetWidth/2;
+  const gap=parseFloat(getComputedStyle(track).gap)||0,step=first.offsetWidth+gap;
+  let lastIndex=Math.floor((viewport.clientWidth/2-firstCenter)/step),started=0;
+  const frame=timestamp=>{
+   if(!started)started=timestamp;
+   if(!caseSoundEnabled){resolve();return;}
+   const translation=track.getBoundingClientRect().left-initialLeft;
+   const passed=Math.floor((viewport.clientWidth/2-firstCenter-translation)/step);
+   if(passed>lastIndex){const count=Math.min(3,passed-lastIndex);for(let i=0;i<count;i++)playSpinTick();lastIndex=passed;}
+   if(timestamp-started>=duration){resolve();return;}
+   requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+ });
+}
+document.getElementById('soundToggle').addEventListener('click',()=>{
+ caseSoundEnabled=!caseSoundEnabled;
+ try{localStorage.setItem('falcon-case-sound',caseSoundEnabled?'on':'off')}catch{}
+ syncSoundButton();if(caseSoundEnabled)unlockCaseAudio();
+});
+syncSoundButton();
+
 async function playOpeningRoulette(wins){
  const shell=document.getElementById('rouletteShell'),art=document.getElementById('art'),flash=document.getElementById('openFlash');
  shell.className='roulette-shell active';shell.innerHTML='<div class="roulette-title">FALCON DROP SYSTEM · РУЛЕТКА</div>';
@@ -90,13 +164,14 @@ async function playOpeningRoulette(wins){
   const rarity=rarityClass(winner);if(rarity)lane.classList.add(rarity);
   return {lane,track,viewport,cell:track.children[winIndex]};
  });
+ playSpinWhoosh(5.2);
  await Promise.all(lanes.map(async({track,viewport,cell})=>{
   const trackRect=track.getBoundingClientRect(),cellRect=cell.getBoundingClientRect();const cellCenter=cellRect.left-trackRect.left+cellRect.width/2;const target=viewport.clientWidth/2-cellCenter;
   track.style.transition='none';track.style.transform='translate3d(0,0,0)';void track.offsetWidth;
   await sleep(80);track.style.transition='transform 5.2s cubic-bezier(.08,.78,.12,1)';track.style.transform='translate3d('+target+'px,0,0)';
-  await sleep(5350);cell.classList.add('winner');
+  const tickPlayback=animateWheelTicks(track,viewport,5200);await Promise.all([sleep(5350),tickPlayback]);cell.classList.add('winner');
  }));
- await sleep(500);shell.classList.remove('active');
+ await sleep(260);playWinChime();await sleep(240);shell.classList.remove('active');
 }
 function rollPrize(){const pool=activePrizePool();const roll=Math.random()*100;let sum=0;for(const prize of pool){sum+=prize.chance;if(roll<sum)return prize;}return pool[pool.length-1];}
 
@@ -106,7 +181,7 @@ function update(){document.getElementById('summary').textContent=amount+' '+(amo
 document.querySelectorAll('.count').forEach(b=>b.addEventListener('click',()=>{if(busy)return;amount=Math.min(MAX_CASES_PER_OPEN,Number(b.dataset.count));document.querySelectorAll('.count').forEach(x=>x.classList.toggle('active',x===b));update()}));
 document.getElementById('open').addEventListener('click',async()=>{
  if(!isAuthenticated){location.href='/api/auth/steam';return}
- if(busy)return;busy=true;
+ if(busy)return;busy=true;unlockCaseAudio();
  const btn=document.getElementById('open');btn.disabled=true;btn.textContent='ОТКРЫВАЕМ...';
  document.getElementById('results').classList.remove('show');
  const balanceMessage=document.getElementById('balanceMessage');balanceMessage.classList.remove('show');balanceMessage.textContent='';
@@ -150,5 +225,5 @@ async function checkAuth(){
 }
 document.getElementById('caseStage').classList.add('locked');
 update();renderPrizePool();loadRealPrizePool();checkAuth();
-document.getElementById("previewRoulette").addEventListener("click",async()=>{const b=document.getElementById("previewRoulette");if(b.disabled)return;b.disabled=true;b.textContent="РУЛЕТКА ЗАПУЩЕНА...";const p=activePrizePool()[0];try{await playOpeningRoulette([{item_name:p.name,market_price_kopecks:p.value*100}]);}finally{b.disabled=false;b.textContent="ПОСМОТРЕТЬ АНИМАЦИЮ РУЛЕТКИ";}});
+document.getElementById("previewRoulette").addEventListener("click",async()=>{const b=document.getElementById("previewRoulette");if(b.disabled)return;unlockCaseAudio();b.disabled=true;b.textContent="РУЛЕТКА ЗАПУЩЕНА...";const p=activePrizePool()[0];try{await playOpeningRoulette([{item_name:p.name,market_price_kopecks:p.value*100}]);}finally{b.disabled=false;b.textContent="ПОСМОТРЕТЬ АНИМАЦИЮ РУЛЕТКИ";}});
 </script></body></html>
