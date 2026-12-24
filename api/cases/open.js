@@ -6,18 +6,10 @@ module.exports=async function(req,res){
   if(req.method==="GET"){
    const caseKey=String(query.caseKey||"start").trim().toLowerCase();
    if(!allowedCases.includes(caseKey))return json(res,400,{error:"Invalid case"});
-   // Read the prize links and item records separately. This avoids relying on
-   // PostgREST's embedded relationship cache for the public case contents API.
-   const prizeRows=await db("case_prizes?case_key=eq."+encodeURIComponent(caseKey)+"&select=item_id,chance&order=chance.desc");
-   if(!Array.isArray(prizeRows)||!prizeRows.length)return json(res,200,{prizes:[]});
-   const itemIds=[...new Set(prizeRows.map(x=>Number(x.item_id)).filter(Number.isSafeInteger))];
-   if(!itemIds.length)return json(res,200,{prizes:[]});
-   const items=await db("items?id=in.("+itemIds.join(",")+")&select=id,name,image_url,market_price_kopecks");
-   const byId=new Map((items||[]).map(x=>[Number(x.id),x]));
-   const prizes=prizeRows.map(row=>{
-    const item=byId.get(Number(row.item_id));
-    return item?{item_id:item.id,name:item.name,image_url:item.image_url,market_price_kopecks:item.market_price_kopecks,chance:Number(row.chance)}:null;
-   }).filter(Boolean);
+   // Fetch the complete prize pool in one database-side query. This avoids
+   // PostgREST URL-length/IN-filter edge cases and keeps ordering consistent.
+   const prizes=await db("rpc/falcon_get_case_prizes",{method:"POST",body:JSON.stringify({p_case_key:caseKey})});
+   if(!Array.isArray(prizes))throw new Error("Case prize RPC returned an invalid payload");
    return json(res,200,{prizes});
   }
   if(req.method!=="POST")return json(res,405,{error:"Method not allowed"});
