@@ -51,20 +51,29 @@ function animateServerOutcome(result,chance,rollNumber,mode){
   wheel.classList.remove("spinning");disc.style.animation="none";disc.style.transition="none";
   disc.style.transform="rotate("+wheelRotation+"deg)";void disc.offsetWidth;
   const roll=Math.max(1,Math.min(10000,Math.trunc(Number(rollNumber)||1)));
-  // 10,000 equal sectors: each sector is exactly 0.036 degrees (0.01%).
-  // The server's roll maps to the center of its sector, not an approximate WIN/LOSE half.
+  // Each of the 10,000 sectors is 0.036 degrees; stop at the exact center.
   const desired=(roll-0.5)*360/10000;
   const target=((360-desired)%360+360)%360;
   const current=((wheelRotation%360)+360)%360;
   const alignment=(target-current+360)%360;
-  const fast=mode==="fast",turns=fast?1.15:3.35,duration=fast?1750:5000;
+  // Slow mode: longer cinematic spin and soft braking. Fast mode: short,
+  // decisive spin with a crisp stop. Both finish on the identical server sector.
+  const fast=mode==="fast";
+  const turns=fast?1.05:4.1;
+  const duration=fast?1050:6200;
+  const settleDuration=fast?125:430;
+  const overshoot=fast?1.35:0.42;
+  const easing=fast
+   ?"cubic-bezier(.32,.02,.72,.28)"
+   :"cubic-bezier(.08,.68,.12,1)";
+  const settleEasing=fast?"cubic-bezier(.2,.8,.25,1)":"cubic-bezier(.16,.72,.18,1)";
   const finalAngle=wheelRotation+turns*360+alignment;
-  const overshoot=1.1,easing=fast?"cubic-bezier(.18,.82,.22,1)":"cubic-bezier(.12,.62,.16,1)";
-  let done=false,timer;
+  let done=false,timer,phase="spin";
   const finish=()=>{
    if(done)return;done=true;clearTimeout(timer);
    disc.removeEventListener("transitionend",onEnd);
-   disc.style.transition="none";wheelRotation=((finalAngle%360)+360)%360;
+   disc.style.transition="none";
+   wheelRotation=((finalAngle%360)+360)%360;
    disc.style.transform="rotate("+wheelRotation+"deg)";
    $("wheelPercent").textContent=Number(chance).toFixed(2)+"%";
    $("wheelCaption").textContent=result==="success"?"WIN":"LOSE";
@@ -72,15 +81,14 @@ function animateServerOutcome(result,chance,rollNumber,mode){
   };
   const onEnd=e=>{
    if(e.propertyName!=="transform"||done)return;
-   if(!disc.dataset.settled){
-    disc.dataset.settled="1";
-    disc.style.transition="transform 260ms cubic-bezier(.2,.75,.25,1)";
+   if(phase==="spin"){
+    phase="settle";
+    disc.style.transition="transform "+settleDuration+"ms "+settleEasing;
     requestAnimationFrame(()=>{disc.style.transform="rotate("+finalAngle+"deg)";});
    }else finish();
   };
-  disc.dataset.settled="";
   disc.addEventListener("transitionend",onEnd);
-  timer=setTimeout(finish,duration+900);
+  timer=setTimeout(finish,duration+settleDuration+1000);
   requestAnimationFrame(()=>{
    disc.style.transition="transform "+duration+"ms "+easing;
    requestAnimationFrame(()=>{disc.style.transform="rotate("+(finalAngle+overshoot)+"deg)";});
