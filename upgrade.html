@@ -16,10 +16,10 @@
 <p class="note">Тестовая механика FALCON CASE. Стоимость берётся из актуального рынка SkinsFlow (USD пересчитывается в RUB по текущему курсу). Шанс рассчитывает сервер: 90% × стоимость ставки / стоимость цели, максимум 75%. При неудаче входной предмет и добавленная сумма списываются. Реальные платежи и вывод скинов не подключены.</p><div class="empty" id="empty" hidden></div></section></main>
 <script>
 const $=id=>document.getElementById(id);let catalog={balance_kopecks:0,items:[],inventory:[],market:null},busy=false,selectedTargetId="",spinMode="slow";
-const imageLookupStarted=new Set();
+const imageLookupStarted=new Set();let targetVisibleLimit=120;
 async function loadMissingImages(){
  // Backfill every missing image in the loaded CS2 catalog, not only the first page.
- const pending=catalog.items.filter(x=>!x.image_url);
+ const pending=catalog.items.filter(x=>!x.image_url).slice(0,72);
  if(!pending.length)return;
  let completed=0,foundTotal=0;
  for(let offset=0;offset<pending.length;offset+=36){
@@ -133,8 +133,10 @@ function renderInventory(){
 function renderTargets(){
  const query=$("prizeSearch").value.trim().toLocaleLowerCase("ru"),min=$("priceMin").value===""?0:Number($("priceMin").value)*100,max=$("priceMax").value===""?Infinity:Number($("priceMax").value)*100,sort=$("priceSort").value;
  const rows=catalog.items.filter(x=>x.name.toLocaleLowerCase("ru").includes(query)&&Number(x.market_price_kopecks)>=min&&Number(x.market_price_kopecks)<=max).sort((a,b)=>sort==="asc"?Number(a.market_price_kopecks)-Number(b.market_price_kopecks):Number(b.market_price_kopecks)-Number(a.market_price_kopecks));
- $("prizeCount").textContent=rows.length+" из "+catalog.items.length+" · SkinsFlow";const grid=$("prizeGrid");grid.replaceChildren();if(!rows.length){const e=document.createElement("div");e.className="picker-empty";e.textContent="По этим фильтрам призы не найдены";grid.append(e);return}
- for(const item of rows){const card=document.createElement("button");card.type="button";card.className="prize-card"+(String(item.id)===selectedTargetId?" selected":"");card.setAttribute("aria-pressed",String(String(item.id)===selectedTargetId));if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt="";img.loading="lazy";img.onerror=()=>{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(item.name);img.replaceWith(p)};card.append(img)}else{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(item.name);card.append(p)}const name=document.createElement("b");name.textContent=item.name;const price=document.createElement("small");price.textContent=rubles(item.market_price_kopecks);card.append(name,price);card.onclick=()=>{selectedTargetId=String(item.id);renderTargets();render()};grid.append(card)}
+ const visibleRows=rows.slice(0,targetVisibleLimit);
+ $("prizeCount").textContent=visibleRows.length+" из "+rows.length+" подходящих · SkinsFlow";const grid=$("prizeGrid");grid.replaceChildren();if(!rows.length){const e=document.createElement("div");e.className="picker-empty";e.textContent="По этим фильтрам призы не найдены";grid.append(e);return}
+ for(const item of visibleRows){const card=document.createElement("button");card.type="button";card.className="prize-card"+(String(item.id)===selectedTargetId?" selected":"");card.setAttribute("aria-pressed",String(String(item.id)===selectedTargetId));if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt="";img.loading="lazy";img.onerror=()=>{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(item.name);img.replaceWith(p)};card.append(img)}else{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(item.name);card.append(p)}const name=document.createElement("b");name.textContent=item.name;const price=document.createElement("small");price.textContent=rubles(item.market_price_kopecks);card.append(name,price);card.onclick=()=>{selectedTargetId=String(item.id);renderTargets();render()};grid.append(card)}
+ if(rows.length>visibleRows.length){const more=document.createElement("button");more.type="button";more.textContent="ПОКАЗАТЬ ЕЩЁ "+Math.min(120,rows.length-visibleRows.length);more.style.cssText="grid-column:1/-1;width:100%;padding:12px;border:1px solid #365440;border-radius:9px;background:#14251a;color:#baffc9;font-weight:900;cursor:pointer";more.onclick=()=>{targetVisibleLimit+=120;renderTargets()};grid.append(more)}
 }
 async function load(){
  $("run").disabled=true;$("sourceSelect").disabled=true;$("balanceInput").disabled=true;$("fromValue").textContent="Загрузка инвентаря…";
@@ -149,7 +151,7 @@ async function load(){
 $("sourceSelect").addEventListener("change",()=>{renderInventory();render()});
 // Search, price bounds and sorting are applied to the already-loaded catalog locally.
 // Never wait for a new market request just to redraw the picker.
-function refreshMarketFilters(){renderTargets();render()}
+function refreshMarketFilters(){targetVisibleLimit=120;renderTargets();render()}
 function scheduleMarketRefresh(){clearTimeout(marketFilterTimer);marketFilterTimer=setTimeout(refreshMarketFilters,40)}
 let marketFilterTimer=null;
 $("prizeSearch").addEventListener("input",scheduleMarketRefresh);
