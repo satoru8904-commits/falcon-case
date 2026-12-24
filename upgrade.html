@@ -9,7 +9,7 @@
 <div class="controls"><div class="field"><label for="sourceSelect">ТВОЙ ПРЕДМЕТ</label><select id="sourceSelect" disabled><option>Загрузка…</option></select><small>Списывается при каждой попытке, даже если апгрейд неудачный.</small></div><div class="field"><label for="targetSelect">ЧТО ХОЧЕШЬ ПОЛУЧИТЬ</label><select id="targetSelect" disabled><option>Загрузка…</option></select><small>Доступны только активные предметы дороже ставки.</small></div><div class="field balance-field"><label for="balanceInput">ДОБАВИТЬ С БАЛАНСА (₽)</label><input id="balanceInput" type="number" min="0" step="0.01" value="0" inputmode="decimal" disabled><small id="balanceHint">Можно использовать предмет, баланс или их комбинацию.</small></div></div>
 <div class="wheel-wrap"><div class="chance-wheel" id="chanceWheel" role="img" aria-label="Расчётный шанс апгрейда"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="wheel-track" cx="100" cy="100" r="82"></circle><circle class="wheel-chance" id="wheelChance" cx="100" cy="100" r="82"></circle></svg><div class="wheel-core"><div class="wheel-percent" id="wheelPercent">—</div><div class="wheel-caption">ШАНС УСПЕХА</div></div></div></div>
 <div class="chance" id="chance">Выбери предметы</div><button class="run" id="run" disabled>ПОПРОБОВАТЬ UPGRADE</button><div class="result" id="result" role="status" aria-live="polite"></div>
-<p class="note">Тестовая механика FALCON CASE. Стоимость берётся из каталога сайта. Шанс рассчитывает сервер: 80% × стоимость ставки / стоимость цели, максимум 80%. При неудаче входной предмет и добавленная сумма списываются. Реальные платежи и вывод скинов не подключены.</p><div class="empty" id="empty" hidden></div></section></main>
+<p class="note">Тестовая механика FALCON CASE. Стоимость берётся из каталога сайта. Шанс рассчитывает сервер: 80% × стоимость ставки / стоимость цели, максимум 75%. При неудаче входной предмет и добавленная сумма списываются. Реальные платежи и вывод скинов не подключены.</p><div class="empty" id="empty" hidden></div></section></main>
 <script>
 const $=id=>document.getElementById(id);let catalog={balance_kopecks:0,items:[],inventory:[]},busy=false;
 const money=k=>(Number(k||0)/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽";
@@ -26,7 +26,7 @@ function render(){
  $("toName").textContent=t?t.name:"Выбери цель";$("toValue").textContent=t?rubles(t.market_price_kopecks)+" · каталог FALCON CASE":"Цель апгрейда";
  $("fromIcon").textContent=s?"🎁":"🎒";$("toIcon").textContent="💎";
  const eligible=!!((s||extra>0)&&t&&Number(t.market_price_kopecks)>total&&extra<=catalog.balance_kopecks);
- const p=eligible?Math.min(90,total/Number(t.market_price_kopecks)*80):0;
+ const p=eligible?Math.min(75,total/Number(t.market_price_kopecks)*80):0;
  $("chance").textContent=eligible?"Расчётный шанс: "+p.toFixed(2)+"%":s&&t?"Цель должна быть дороже суммы ставки":"Выбери предметы для апгрейда";
  $("wheelPercent").textContent=eligible?p.toFixed(1)+"%":"—";const c=2*Math.PI*82;$("wheelChance").style.strokeDasharray=(c*p/100)+" "+c;
  $("run").disabled=busy||!eligible;
