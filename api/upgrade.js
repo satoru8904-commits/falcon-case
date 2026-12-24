@@ -76,43 +76,36 @@ async function catalog(req,res){
  ]);
  if(!profile||!profile[0])return json(res,404,{error:"Profile not found"});
  const cacheQuery="items?skinsflow_game=eq.cs2&active=eq.true&market_price_kopecks=gte."+Math.round(minRub*100)+"&market_price_kopecks=lte."+Math.round(maxRub*100)+"&select=id,name,image_url,market_price_kopecks,skinsflow_price_usd,skinsflow_item_id,skinsflow_synced_at&order=market_price_kopecks.asc&limit=300";
- const latest=await db("items?skinsflow_game=eq.cs2&active=eq.true&select=skinsflow_synced_at&order=skinsflow_synced_at.desc&limit=1");
- const lastSync=latest&&latest[0]&&Date.parse(latest[0].skinsflow_synced_at||"");
- const cacheFresh=Number.isFinite(lastSync)&&Date.now()-lastSync<CACHE_TTL_MS;
- let providerError=null,offersSynced=0,mode="cached-market";
- // Keep a shared market cache in Supabase. Refresh the entire supported range,
- // not the visitor's current filter, so every price filter works from the same catalog.
- if(!cacheFresh){
-  try{
-   let all=[],cursor="",pages=0;
-   while(all.length<300&&pages<6){
-    const query=new URLSearchParams({game:"cs2",price_from:(CATALOG_MIN_RUB/rate).toFixed(4),price_to:(CATALOG_MAX_RUB/rate).toFixed(4),sort_by:"price"});
-    if(cursor)query.set("cursor",cursor);
-    const result=await skinsflow("/market/search?"+query.toString());
-    const batch=Array.isArray(result.data&&result.data.data)?result.data.data:[];
-    all.push(...batch);
-    const next=String(result.data&&result.data.next_cursor||"");
-    if(!next||next===cursor||!batch.length)break;
-    cursor=next;pages++;
-   }
-   const unique=new Map();
-   for(const x of all){
-    const itemId=Number(x.item_id),price=readUsdPrice(x),itemName=String(x.name||x.market_hash_name||"").trim();
-    if(!Number.isSafeInteger(itemId)||itemId<=0||!itemName||!Number.isFinite(price)||price<=0)continue;
-    const rub=price*rate;if(rub<CATALOG_MIN_RUB||rub>CATALOG_MAX_RUB)continue;
-    const old=unique.get(itemId);if(old&&readUsdPrice(old)<=price)continue;unique.set(itemId,x);
-   }
-   const syncedAt=new Date().toISOString();
-   const offers=[...unique.values()].map(x=>({skinsflow_game:"cs2",skinsflow_item_id:Number(x.item_id),skinsflow_price_usd:readUsdPrice(x),skinsflow_synced_at:syncedAt,name:String(x.name||x.market_hash_name||"").trim().slice(0,200),image_url:(typeof x.image_url==="string"&&x.image_url.startsWith("https://")?x.image_url:(typeof x.image==="string"&&x.image.startsWith("https://")?x.image:(typeof x.icon_url==="string"&&x.icon_url.startsWith("https://")?x.icon_url:(typeof x.icon==="string"&&x.icon.startsWith("https://")?x.icon:null)))),market_price_kopecks:Math.max(1,Math.round(readUsdPrice(x)*rate*100)),active:true}));
-   if(offers.length){
-    await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(offers),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
-    offersSynced=offers.length;mode="live-market";
-   }else{
-    // Do not mark an empty provider response as a successful refresh.
-    throw new Error("SkinsFlow returned no valid CS2 offers");
-   }
-  }catch(error){providerError=error;console.error("SkinsFlow refresh failed; serving Supabase catalog cache:",error);}
- }
+ let providerError=null,offersSynced=0,mode="live-market";
+ // Query the exact price band requested by the visitor. The previous global
+ // 300-item cache was biased toward cheap skins and hid expensive offers.
+ try{
+  let all=[],cursor="",pages=0;
+  while(all.length<600&&pages<6){
+   const query=new URLSearchParams({game:"cs2",price_from:(minRub/rate).toFixed(4),price_to:(maxRub/rate).toFixed(4),sort_by:params.sort==="desc"?"-price":"price"});
+   if(cursor)query.set("cursor",cursor);
+   const result=await skinsflow("/market/search?"+query.toString());
+   const batch=Array.isArray(result.data&&result.data.data)?result.data.data:[];
+   all.push(...batch);
+   const next=String(result.data&&result.data.next_cursor||"");
+   if(!next||next===cursor||!batch.length)break;
+   cursor=next;pages++;
+  }
+  const unique=new Map();
+  for(const x of all){
+   const itemId=Number(x.item_id),price=readUsdPrice(x),itemName=String(x.name||x.market_hash_name||"").trim();
+   if(!Number.isSafeInteger(itemId)||itemId<=0||!itemName||!Number.isFinite(price)||price<=0)continue;
+   const rub=price*rate;if(rub<minRub||rub>maxRub)continue;
+   const previous=unique.get(itemId);if(previous&&readUsdPrice(previous)<=price)continue;
+   unique.set(itemId,x);
+  }
+  const syncedAt=new Date().toISOString();
+  const offers=[...unique.values()].map(x=>({skinsflow_game:"cs2",skinsflow_item_id:Number(x.item_id),skinsflow_price_usd:readUsdPrice(x),skinsflow_synced_at:syncedAt,name:String(x.name||x.market_hash_name||"").trim().slice(0,200),image_url:(typeof x.image_url==="string"&&x.image_url.startsWith("https://")?x.image_url:(typeof x.image==="string"&&x.image.startsWith("https://")?x.image:(typeof x.icon_url==="string"&&x.icon_url.startsWith("https://")?x.icon_url:(typeof x.icon==="string"&&x.icon.startsWith("https://")?x.icon:null)))),market_price_kopecks:Math.max(1,Math.round(readUsdPrice(x)*rate*100)),active:true}));
+  if(offers.length){
+   await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(offers),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
+   offersSynced=offers.length;
+  }
+ }catch(error){providerError=error;console.error("SkinsFlow requested-range refresh failed; serving cached items:",error);}
  const filters=[];
  filters.push("skinsflow_game=eq.cs2","active=eq.true","market_price_kopecks=gte."+Math.round(minRub*100),"market_price_kopecks=lte."+Math.round(maxRub*100));
  if(name.length>=3)filters.push("name=ilike.*"+encodeURIComponent(name.replace(/[,*()]/g,""))+"*");
