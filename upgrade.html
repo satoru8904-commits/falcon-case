@@ -18,19 +18,25 @@
 const $=id=>document.getElementById(id);let catalog={balance_kopecks:0,items:[],inventory:[],market:null},busy=false,selectedTargetId="",spinMode="slow";
 const imageLookupStarted=new Set();
 async function loadMissingImages(){
- // Resolve missing skin artwork in small batches and persist successful URLs in Supabase.
- const missing=catalog.items.filter(x=>!x.image_url).slice(0,36);
- if(!missing.length)return;
- try{
-  const response=await fetch("/api/upgrade?action=images",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:missing.map(x=>x.id)})});
-  if(!response.ok)return;
-  const data=await response.json();
-  const found=new Map((data.images||[]).filter(x=>x.image_url).map(x=>[String(x.id),x.image_url]));
-  if(!found.size)return;
-  for(const item of catalog.items){const url=found.get(String(item.id));if(url)item.image_url=url;}
-  for(const row of catalog.inventory){const url=found.get(String(row.item.id));if(url)row.item.image_url=url;}
-  renderTargets();renderInventory();
- }catch(error){console.warn("Skin image lookup failed",error);}
+ // Backfill every missing image in the loaded CS2 catalog, not only the first page.
+ const pending=catalog.items.filter(x=>!x.image_url);
+ if(!pending.length)return;
+ let completed=0,foundTotal=0;
+ for(let offset=0;offset<pending.length;offset+=36){
+  const batch=pending.slice(offset,offset+36);
+  try{
+   const response=await fetch("/api/upgrade?action=images",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:batch.map(x=>x.id)})});
+   if(!response.ok){console.warn("Skin image batch failed",offset,response.status);break;}
+   const data=await response.json();
+   const found=new Map((data.images||[]).filter(x=>x.image_url).map(x=>[String(x.id),x.image_url]));
+   for(const item of catalog.items){const url=found.get(String(item.id));if(url)item.image_url=url;}
+   for(const row of catalog.inventory){const url=found.get(String(row.item.id));if(url)row.item.image_url=url;}
+   completed+=batch.length;foundTotal+=found.size;
+   if(offset===0||offset+36>=pending.length||offset%360===0){renderTargets();renderInventory();}
+  }catch(error){console.warn("Skin image lookup failed",error);break;}
+ }
+ renderTargets();renderInventory();
+ console.info("CS2 image backfill:",{processed:completed,found:foundTotal,total:pending.length});
 }
 const money=k=>(Number(k||0)/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽";
 const rubles=k=>(Number(k||0)/100).toLocaleString("ru-RU",{maximumFractionDigits:2})+" ₽";
