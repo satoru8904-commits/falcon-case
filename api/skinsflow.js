@@ -7,7 +7,7 @@ let cs2ImageMapPromise=null;
 function normalizeImageName(value){
  return String(value||"").normalize("NFKC").toLowerCase()
   .replace(/^★\s*/,"").replace(/^stattrak™?\s*/,"").replace(/^souvenir\s*/,"")
-  .replace(/\s*\\((factory new|minimal wear|field-tested|well-worn|battle-scarred)\\)$/i,"")
+  .replace(/\s*\((factory new|minimal wear|field-tested|well-worn|battle-scarred)\)$/i,"")
   .replace(/\s+/g," ").trim();
 }
 async function loadCs2ImageMap(){
