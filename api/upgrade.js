@@ -1,5 +1,5 @@
-const {readSession,db,json,env}=require("./_lib");
-const {skinsflow}=require("./skinsflow/_client");
+const {readSession,db,json,env}=require("../lib/api");
+const {skinsflow}=require("../lib/skinsflow");
 
 const steamImageCache=new Map();
 async function steamImage(name){
