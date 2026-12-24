@@ -22,37 +22,37 @@ function render(){
  const s=source(),t=target(),extra=stake(),total=(s?Number(s.item.market_price_kopecks):0)+extra;
  $("balance").textContent=money(catalog.balance_kopecks);$("balanceInput").max=(catalog.balance_kopecks/100).toFixed(2);
  $("balanceHint").textContent="Доступно "+money(catalog.balance_kopecks)+". Можно добавить часть или весь баланс.";
- $("fromName").textContent=s?s.item.name:"Нет предмета";$("fromValue").textContent=s?rubles(s.item.market_price_kopecks)+" · из инвентаря":"Сначала получи предмет в кейсе";
+ $("fromName").textContent=s?s.item.name:(extra>0?"Только баланс":"Выбери вклад");$("fromValue").textContent=s?rubles(s.item.market_price_kopecks)+" · из инвентаря":(extra>0?money(extra)+" добавлено с баланса":"Предмет или сумма с баланса");
  $("toName").textContent=t?t.name:"Выбери цель";$("toValue").textContent=t?rubles(t.market_price_kopecks)+" · каталог FALCON CASE":"Цель апгрейда";
  $("fromIcon").textContent=s?"🎁":"🎒";$("toIcon").textContent="💎";
- const eligible=!!(s&&t&&Number(t.market_price_kopecks)>total&&extra<=catalog.balance_kopecks);
+ const eligible=!!((s||extra>0)&&t&&Number(t.market_price_kopecks)>total&&extra<=catalog.balance_kopecks);
  const p=eligible?Math.min(90,total/Number(t.market_price_kopecks)*80):0;
  $("chance").textContent=eligible?"Расчётный шанс: "+p.toFixed(2)+"%":s&&t?"Цель должна быть дороже суммы ставки":"Выбери предметы для апгрейда";
  $("wheelPercent").textContent=eligible?p.toFixed(1)+"%":"—";const c=2*Math.PI*82;$("wheelChance").style.strokeDasharray=(c*p/100)+" "+c;
  $("run").disabled=busy||!eligible;
 }
 function fillSelect(el,rows,kind){
- el.replaceChildren();if(!rows.length){const o=document.createElement("option");o.value="";o.textContent=kind==="source"?"Нет предметов в инвентаре":"Нет доступных целей";el.append(o);el.disabled=true;return}
- for(const x of rows){const o=document.createElement("option");o.value=x.id;o.textContent=kind==="source"?x.item.name+" · "+rubles(x.item.market_price_kopecks):x.name+" · "+rubles(x.market_price_kopecks);el.append(o)}el.disabled=false;
+ el.replaceChildren();if(kind==="source"){const cash=document.createElement("option");cash.value="";cash.textContent="Только баланс";el.append(cash)}
+ for(const x of rows){const o=document.createElement("option");o.value=x.id;o.textContent=kind==="source"?x.item.name+" · "+rubles(x.item.market_price_kopecks):x.name+" · "+rubles(x.market_price_kopecks);el.append(o)}el.disabled=kind==="source"?(rows.length===0&&catalog.balance_kopecks<=0):rows.length===0;
 }
 async function load(){
  $("run").disabled=true;$("sourceSelect").disabled=true;$("targetSelect").disabled=true;$("balanceInput").disabled=true;$("fromValue").textContent="Загрузка инвентаря…";
  try{const r=await fetch("/api/upgrade/catalog",{credentials:"same-origin",cache:"no-store"});if(r.status===401){location.href="/api/auth/steam";return}
  const d=await r.json();if(!r.ok)throw new Error(d.error||"Не удалось загрузить данные");catalog=d;
  fillSelect($("sourceSelect"),catalog.inventory,"source");fillSelect($("targetSelect"),catalog.items,"target");$("balanceInput").disabled=false;
- if(catalog.inventory.length)$("sourceSelect").value=String(catalog.inventory[0].id);
- const s=source(),first=catalog.items.find(x=>s&&Number(x.market_price_kopecks)>Number(s.item.market_price_kopecks));if(first)$("targetSelect").value=String(first.id);
+ if(catalog.inventory.length)$("sourceSelect").value=String(catalog.inventory[0].id);else $("sourceSelect").value="";
+ const s=source(),base=s?Number(s.item.market_price_kopecks):0,first=catalog.items.find(x=>Number(x.market_price_kopecks)>base+stake());if(first)$("targetSelect").value=String(first.id);
  $("empty").hidden=!!catalog.inventory.length;if(!catalog.inventory.length)$("empty").textContent="В инвентаре пока нет доступных предметов. Сначала открой кейс.";render();
  }catch(e){$("fromValue").textContent=e.message;setResult(e.message,true)}
 }
-$("sourceSelect").addEventListener("change",()=>{const s=source(),first=catalog.items.find(x=>s&&Number(x.market_price_kopecks)>Number(s.item.market_price_kopecks)+stake());if(first)$("targetSelect").value=String(first.id);render()});
+$("sourceSelect").addEventListener("change",()=>{const s=source(),base=s?Number(s.item.market_price_kopecks):0,first=catalog.items.find(x=>Number(x.market_price_kopecks)>base+stake());if(first)$("targetSelect").value=String(first.id);render()});
 $("targetSelect").addEventListener("change",render);$("balanceInput").addEventListener("input",render);
 $("run").addEventListener("click",async()=>{if(busy)return;const s=source(),t=target(),extra=stake();if(!s||!t)return;if(extra>catalog.balance_kopecks){setResult("На балансе недостаточно средств.",true);return}
  busy=true;$("run").disabled=true;$("result").className="result";$("chanceWheel").classList.add("spinning");$("run").textContent="АПГРЕЙД В ПРОЦЕССЕ…";
  try{const r=await fetch("/api/upgrade/attempt",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({inventoryId:s.id,targetItemId:t.id,balanceKopecks:extra})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Не удалось выполнить апгрейд");
  const u=d.upgrade;$("chanceWheel").classList.remove("spinning");
  if(u.result==="success")setResult("УСПЕХ! Получен предмет: "+u.target_item_name+". Шанс был "+Number(u.chance).toFixed(2)+"%.");
- else setResult("НЕУДАЧА. Предмет и "+money(u.balance_spent_kopecks)+" с баланса использованы. Шанс был "+Number(u.chance).toFixed(2)+"%.");
+ else setResult((s?"НЕУДАЧА. Предмет и ":"НЕУДАЧА. Сумма с баланса ")+money(u.balance_spent_kopecks)+" использованы. Шанс был "+Number(u.chance).toFixed(2)+"%.");
  $("balanceInput").value="0";await load();
  }catch(e){$("chanceWheel").classList.remove("spinning");setResult(e.message,true);await load()}
  finally{busy=false;$("run").textContent="ПОПРОБОВАТЬ UPGRADE";render()}
