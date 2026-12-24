@@ -82,7 +82,10 @@ async function catalog(req,res){
  try{
   let all=[],cursor="",pages=0;
   while(all.length<600&&pages<6){
-   const query=new URLSearchParams({game:"cs2",price_from:(minRub/rate).toFixed(4),price_to:(maxRub/rate).toFixed(4),sort_by:params.sort==="desc"?"-price":"price"});
+   const query=new URLSearchParams({game:"cs2",price_from:(minRub/rate).toFixed(4),price_to:(maxRub/rate).toFixed(4)});
+   // SkinsFlow defaults filter-mode results to ascending price. Only send sort_by
+   // when descending is explicitly requested; this avoids an unnecessary validator input.
+   if(params.sort==="desc")query.set("sort_by","-price");
    if(cursor)query.set("cursor",cursor);
    const result=await skinsflow("/market/search?"+query.toString());
    const batch=Array.isArray(result.data&&result.data.data)?result.data.data:[];
