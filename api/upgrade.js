@@ -47,7 +47,7 @@ async function catalog(req,res){
  const params=req.query||{};
  const name=String(params.name||"").trim().slice(0,80);
  const minRub=Math.max(0,Number(params.min_price||0));
- const maxRub=params.max_price==null||params.max_price===""?1000000:Number(params.max_price);
+ const maxRub=params.max_price==null||params.max_price===""?Infinity:Number(params.max_price);
  if(!Number.isFinite(minRub)||(!Number.isFinite(maxRub)&&maxRub!==Infinity)||maxRub<minRub)return json(res,400,{error:"Invalid price filter"});
  const [profile,inventory,rate]=await Promise.all([
   db("profiles?steam_id=eq."+encodeURIComponent(session.steamId)+"&select=balance_kopecks"),
