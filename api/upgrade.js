@@ -85,6 +85,10 @@ async function attempt(req,res){
  const session=readSession(req);if(!session)return json(res,401,{error:"Steam sign-in required"});
  const body=req.body||{},inventoryId=body.inventoryId===null||body.inventoryId===""?null:Number(body.inventoryId),targetItemId=Number(body.targetItemId),balanceKopecks=Number(body.balanceKopecks||0),requestId=String(body.requestId||"");
  if((inventoryId!==null&&(!Number.isSafeInteger(inventoryId)||inventoryId<1))||!Number.isSafeInteger(targetItemId)||targetItemId<1||!Number.isSafeInteger(balanceKopecks)||balanceKopecks<0||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return json(res,400,{error:"Invalid upgrade parameters"});
+ // Fast stale-balance guard for a clear response; the SQL RPC repeats this check under a row lock to prevent races.
+ const currentProfile=await db("profiles?steam_id=eq."+encodeURIComponent(session.steamId)+"&select=balance_kopecks");
+ const currentBalance=Number(currentProfile&&currentProfile[0]&&currentProfile[0].balance_kopecks);
+ if(!Number.isSafeInteger(currentBalance)||balanceKopecks>currentBalance)return json(res,409,{error:"Недостаточно средств на балансе. Обнови баланс и попробуй снова.",balance_kopecks:Number.isSafeInteger(currentBalance)?currentBalance:0});
  const rows=await db("rpc/falcon_upgrade_attempt",{method:"POST",body:JSON.stringify({p_steam_id:session.steamId,p_inventory_id:inventoryId,p_target_item_id:targetItemId,p_balance_kopecks:balanceKopecks,p_request_id:requestId})});
  if(!rows||!rows[0])return json(res,500,{error:"Upgrade result unavailable"});
  return json(res,200,{upgrade:rows[0]});
