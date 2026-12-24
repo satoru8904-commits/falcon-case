@@ -62,30 +62,24 @@ async function catalog(req,res){
   usdRubRate()
  ]);
  if(!profile||!profile[0])return json(res,404,{error:"Profile not found"});
- const all=[];let cursor="",offset=0;const seen=new Set();
- for(let page=0;page<30&&all.length<300;page++){
+ // SkinsFlow /market/items is the supported price-list endpoint. It returns grouped
+ // names and lowest prices; /market/search accepts those exact names via names[].
+ // Avoid price-filter mode here because the provider currently rejects our filter request.
+ const priceList=await skinsflow("/market/items?game=cs2");
+ const listed=Array.isArray(priceList.data&&priceList.data.data)?priceList.data.data:[];
+ const minUsd=minRub/rate,maxUsd=maxRub/rate;
+ const selectedNames=listed
+  .filter(x=>typeof x.name==="string"&&x.name.trim()&&Number.isFinite(Number(x.price_usd)))
+  .filter(x=>Number(x.price_usd)>=minUsd&&Number(x.price_usd)<=maxUsd)
+  .sort((a,b)=>Number(a.price_usd)-Number(b.price_usd))
+  .slice(0,300);
+ const all=[];
+ for(let i=0;i<selectedNames.length&&all.length<300;i+=100){
   const query=new URLSearchParams({game:"cs2"});
-  // Always request only the configured market band, even when no UI filters are filled.
-  query.set("price_from",(minRub/rate).toFixed(4));
-  query.set("price_to",(maxRub/rate).toFixed(4));
-  query.set("sort_by",String(params.sort||"asc")==="desc"?"-price":"price");
-  if(name.length>=3){
-   query.set("name",name);query.set("limit","100");query.set("offset",String(offset));
-  }else if(cursor){
-   query.set("cursor",cursor);
-  }
+  for(const item of selectedNames.slice(i,i+100))query.append("names[]",item.name);
   const result=await skinsflow("/market/search?"+query.toString());
   const batch=Array.isArray(result.data&&result.data.data)?result.data.data:[];
-  if(!batch.length)break;
   all.push(...batch);
-  if(name.length>=3){
-   offset+=batch.length;
-   if(!result.data?.has_more||batch.length<100)break;
-  }else{
-   const next=String(result.data&&result.data.next_cursor||"");
-   if(!result.data?.has_more||!next||seen.has(next))break;
-   seen.add(next);cursor=next;
-  }
  }
  const offers=all.slice(0,300).filter(x=>Number.isSafeInteger(Number(x.item_id))&&String(x.name||"").trim()&&Number.isFinite(Number(x.price_usd))&&Number(x.price_usd)>0)
   .filter(x=>Number(x.price_usd)*rate>=minRub&&(maxRub===Infinity||Number(x.price_usd)*rate<=maxRub))
