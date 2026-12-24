@@ -71,9 +71,9 @@ function unlockCaseAudio(){
  if(!caseSoundEnabled)return null;
  try{
   const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return null;
-  if(!caseAudio){caseAudio=new AudioCtor();caseMasterGain=caseAudio.createGain();caseMasterGain.gain.value=caseSoundEnabled?.72:0;caseMasterGain.connect(caseAudio.destination);}
+  if(!caseAudio){caseAudio=new AudioCtor();caseMasterGain=caseAudio.createGain();caseMasterGain.gain.value=caseSoundEnabled ? 0.72 : 0;caseMasterGain.connect(caseAudio.destination);}
   if(caseAudio.state==='suspended')caseAudio.resume().catch(()=>{});
-  if(caseMasterGain)caseMasterGain.gain.setTargetAtTime(caseSoundEnabled?.72:0,caseAudio.currentTime,.018);
+  if(caseMasterGain)caseMasterGain.gain.setTargetAtTime(caseSoundEnabled ? 0.72 : 0,caseAudio.currentTime,.018);
   return caseAudio;
  }catch{return null}
 }
@@ -133,7 +133,7 @@ function animateWheelTicks(track,viewport,duration){
 }
 document.getElementById('soundToggle').addEventListener('click',()=>{
  caseSoundEnabled=!caseSoundEnabled;
- if(caseMasterGain&&caseAudio)caseMasterGain.gain.setTargetAtTime(caseSoundEnabled?.72:0,caseAudio.currentTime,.018);
+ if(caseMasterGain&&caseAudio)caseMasterGain.gain.setTargetAtTime(caseSoundEnabled ? 0.72 : 0,caseAudio.currentTime,.018);
  try{localStorage.setItem('falcon-case-sound',caseSoundEnabled?'on':'off')}catch{}
  syncSoundButton();if(caseSoundEnabled)unlockCaseAudio();
 });
