@@ -109,7 +109,7 @@ async function catalog(req,res){
  // Do not wait for SkinsFlow on page entry; refresh only when this price band is empty.
  const hasCachedCatalog=!!(cachedRows&&cachedRows.length);
  let rate=0;
- if(!hasCachedCatalog){
+ if(!cacheFresh){
  rate=await usdRubRate();
  // Query the exact price band requested by the visitor. The previous global
  // 300-item cache was biased toward cheap skins and hid expensive offers.
@@ -142,6 +142,13 @@ async function catalog(req,res){
   if(offers.length){
    await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(offers),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
    offersSynced=offers.length;
+   // Re-read the expanded market cache so newly imported offers appear immediately.
+   cachedRows=[];cacheOffset=0;
+   do{
+    cachePage=await db(cacheQuery,{headers:{Range:cacheOffset+"-"+(cacheOffset+999),"Range-Unit":"items"}});
+    if(Array.isArray(cachePage)&&cachePage.length)cachedRows.push(...cachePage);
+    cacheOffset+=1000;
+   }while(Array.isArray(cachePage)&&cachePage.length===1000&&cacheOffset<20000);
   }
  }catch(error){providerError=error;console.error("SkinsFlow requested-range refresh failed; serving cached items:",error);}
  }
