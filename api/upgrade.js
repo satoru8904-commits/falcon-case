@@ -23,7 +23,7 @@ async function steamImage(name){
   const response=await fetch(url.toString(),{headers:{"Accept":"application/json","User-Agent":"Mozilla/5.0 FalconCase/1.0"}});
   if(!response.ok)throw new Error("Steam HTTP "+response.status);
   const data=await response.json(),matches=Array.isArray(data.results)?data.results:[];
-  const exact=matches.find(x=>String(x.hash_name||x.name||"").trim().toLowerCase()===key.toLowerCase())||matches[0];
+  const exact=matches.find(x=>String(x.hash_name||x.name||"").trim().toLowerCase()===key.toLowerCase());
   const icon=exact&&(exact.asset_description&&(exact.asset_description.icon_url_large||exact.asset_description.icon_url)||exact.icon_url||exact.icon);
   const image=typeof icon==="string"&&icon?(icon.startsWith("https://")?icon:"https://community.cloudflare.steamstatic.com/economy/image/"+icon+"/360fx360f"):null;
   steamImageCache.set(key,image);return image;
@@ -32,13 +32,13 @@ async function steamImage(name){
 async function lookupImages(req,res){
  if(req.method!=="POST")return json(res,405,{error:"Method not allowed"});
  const session=readSession(req);if(!session)return json(res,401,{error:"Steam sign-in required"});
- const ids=[...new Set((req.body&&Array.isArray(req.body.ids)?req.body.ids:[]).map(Number).filter(Number.isSafeInteger))].slice(0,12);
+ const ids=[...new Set((req.body&&Array.isArray(req.body.ids)?req.body.ids:[]).map(Number).filter(Number.isSafeInteger))].slice(0,36);
  if(!ids.length)return json(res,200,{images:[]});
  const rows=await db("items?id=in.("+ids.join(",")+")&skinsflow_game=eq.cs2&active=eq.true&select=id,name,image_url");
  const missing=(rows||[]).filter(x=>!x.image_url);
  const images=[];
- // Steam Community Market rate-limits bursts. Resolve at most two images concurrently
- // instead of launching one request per missing catalog item.
+ // Resolve a small batch with two workers to avoid Steam Market rate limits.
+ // Successful image URLs are persisted in public.items.image_url.
  let nextImage=0;
  async function imageWorker(){
   while(nextImage<missing.length){
