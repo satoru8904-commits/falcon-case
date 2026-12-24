@@ -3,6 +3,45 @@ const {env,readSession,db,json}=require("../../lib/api");
 const {skinsflow}=require("../../lib/skinsflow");
 module.exports.config={api:{bodyParser:false}};
 
+let cs2ImageMapPromise=null;
+function normalizeImageName(value){
+ return String(value||"").normalize("NFKC").toLowerCase()
+  .replace(/^★\\s*/,"").replace(/^stattrak™?\\s*/,"").replace(/^souvenir\\s*/,"")
+  .replace(/\\s*\\((factory new|minimal wear|field-tested|well-worn|battle-scarred)\\)$/i,"")
+  .replace(/\\s+/g," ").trim();
+}
+async function loadCs2ImageMap(){
+ if(!cs2ImageMapPromise){
+  cs2ImageMapPromise=(async()=>{
+   const response=await fetch("https://raw.githubusercontent.com/0xM14N/cs2-item-icons-csgoroll/main/cs2-item-icons.json");
+   if(!response.ok)throw new Error("CS2 image catalog HTTP "+response.status);
+   const source=await response.json(),exact=new Map(),normalized=new Map();
+   for(const [name,url] of Object.entries(source||{})){
+    if(typeof url!=="string"||!url.startsWith("https://"))continue;
+    exact.set(name.normalize("NFKC").toLowerCase().trim(),url);
+    const key=normalizeImageName(name);if(key&&!normalized.has(key))normalized.set(key,url);
+   }
+   return {exact,normalized};
+  })().catch(error=>{cs2ImageMapPromise=null;throw error;});
+ }
+ return cs2ImageMapPromise;
+}
+async function attachNewSkinImages(items){
+ if(!items.length)return {matched:0,failed:false};
+ try{
+  const map=await loadCs2ImageMap();let matched=0;
+  for(const item of items){
+   const name=String(item.name||"");
+   const url=map.exact.get(name.normalize("NFKC").toLowerCase().trim())||map.normalized.get(normalizeImageName(name));
+   if(url){item.image_url=url;matched++;}
+  }
+  return {matched,failed:false};
+ }catch(error){
+  console.error("New CS2 skin image lookup failed:",error);
+  return {matched:0,failed:true};
+ }
+}
+
 function readRawBody(req){return new Promise((resolve,reject)=>{const chunks=[];let size=0;req.on("data",chunk=>{size+=chunk.length;if(size>1024*1024){reject(new Error("Payload too large"));req.destroy();return;}chunks.push(chunk)});req.on("end",()=>resolve(Buffer.concat(chunks)));req.on("error",reject)});}
 function validTradeUrl(value){try{const u=new URL(value);return u.protocol==="https:"&&u.hostname==="steamcommunity.com"&&u.pathname==="/tradeoffer/new/"&&/^[0-9]+$/.test(u.searchParams.get("partner")||"")&&/^[A-Za-z0-9_-]{5,64}$/.test(u.searchParams.get("token")||"")}catch{return false}}
 function verifySignature(rawBody,header,secret){if(!header)return false;const parts=header.split(",").map(x=>x.trim().split("=",2));const timestamp=parts.find(([k])=>k==="t")?.[1],signatures=parts.filter(([k])=>k==="v1").map(([,v])=>v);if(!timestamp||!/^[0-9]+$/.test(timestamp)||!signatures.length||Math.abs(Date.now()/1000-Number(timestamp))>300)return false;const expected=crypto.createHmac("sha256",secret).update(timestamp+".").update(rawBody).digest("hex"),expectedBuffer=Buffer.from(expected,"hex");return signatures.some(sig=>{if(!/^[a-f0-9]{64}$/i.test(sig))return false;const supplied=Buffer.from(sig,"hex");return supplied.length===expectedBuffer.length&&crypto.timingSafeEqual(expectedBuffer,supplied)})}
@@ -39,8 +78,11 @@ module.exports=async function(req,res){
    const local=await db("items?select=id,name,skinsflow_item_id,skinsflow_game&skinsflow_game=eq.cs2&limit=10000");
    const knownIds=new Set((local||[]).map(x=>Number(x.skinsflow_item_id)).filter(Number.isSafeInteger));
    const newItems=marketItems.filter(x=>!knownIds.has(x.skinsflow_item_id));
-   // Grow the catalog from the live market feed. Existing image_url values are
-   // preserved because this upsert deliberately does not send an image_url field.
+   // Resolve images for newly discovered market items from the same public CS2
+   // icon catalog used for the earlier database backfill. Never guess unrelated art.
+   const imageResult=await attachNewSkinImages(newItems);
+   // Upsert the complete market feed; image_url is present only when an exact or
+   // wear-normalized catalog match exists, so existing images are never overwritten.
    if(marketItems.length)await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(marketItems),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
    const updates=[];
    for(const item of local||[]){
@@ -52,7 +94,7 @@ module.exports=async function(req,res){
     const result=await db("rpc/refresh_item_market_prices",{method:"POST",body:JSON.stringify({p_items:updates,p_usd_to_rub:82.5556})});
     updated=Number(result)||updates.length;
    }
-   return json(res,200,{updated,added:newItems.length,market_items:prices.size,matched:updates.length,mode:market.mode,market_updated_at:market.data.updated_at||null});
+   return json(res,200,{updated,added:newItems.length,images_added:imageResult.matched,image_lookup_failed:imageResult.failed,market_items:prices.size,matched:updates.length,mode:market.mode,market_updated_at:market.data.updated_at||null});
   }catch(error){console.error("SkinsFlow price refresh:",error);return json(res,error.status||502,{error:error.code||"price_refresh_failed",message:error.message})}
  }
  if(path==="purchases"){
