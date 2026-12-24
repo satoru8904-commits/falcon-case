@@ -18,6 +18,32 @@ module.exports=async function(req,res){
    const result=await skinsflow("/market/search?"+q.toString());res.setHeader("Cache-Control","s-maxage=15, stale-while-revalidate=30");return json(res,200,{...result.data,mode:result.mode})
   }catch(error){console.error("SkinsFlow market:",error);return json(res,error.status||502,{error:error.code||"market_unavailable",message:error.message})}
  }
+ if(path==="prices/refresh"){
+  if(req.method!=="POST")return json(res,405,{error:"Method not allowed"});
+  try{
+   const supplied=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
+   const expected=env("IMAGE_SYNC_SECRET");
+   const a=Buffer.from(supplied),b=Buffer.from(expected);
+   if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return json(res,401,{error:"Unauthorized"});
+   const market=await skinsflow("/market/items?game=cs2");
+   const marketRows=Array.isArray(market.data&&market.data.data)?market.data.data:[];
+   if(!marketRows.length)throw new Error("SkinsFlow returned an empty CS2 price list");
+   const prices=new Map();
+   for(const row of marketRows){
+    const name=String(row.name||"").trim(),price=Number(row.price_usd);
+    if(name&&Number.isFinite(price)&&price>0)prices.set(name.toLowerCase(),{name,price_usd:price});
+   }
+   const local=await db("items?select=id,name,skinsflow_item_id,skinsflow_game&skinsflow_game=eq.cs2&limit=10000");
+   const updates=[];
+   for(const item of local||[]){
+    const p=prices.get(String(item.name||"").trim().toLowerCase());
+    if(item.skinsflow_item_id&&p)updates.push({name:item.name,price_usd:p.price_usd});
+   }
+   if(!updates.length)return json(res,200,{updated:0,market_items:prices.size,matched:0,mode:market.mode,market_updated_at:market.data.updated_at||null});
+   const updated=await db("rpc/refresh_item_market_prices",{method:"POST",body:JSON.stringify({p_items:updates,p_usd_to_rub:82.5556})});
+   return json(res,200,{updated:Number(updated)||updates.length,matched:updates.length,market_items:prices.size,mode:market.mode,market_updated_at:market.data.updated_at||null});
+  }catch(error){console.error("SkinsFlow price refresh:",error);return json(res,error.status||502,{error:error.code||"price_refresh_failed",message:error.message})}
+ }
  if(path==="purchases"){
   if(req.method!=="POST")return json(res,405,{error:"Method not allowed"});
   try{const raw=await readRawBody(req);let body={};try{body=raw.length?JSON.parse(raw.toString("utf8")):{}}catch{return json(res,400,{error:"Invalid JSON"})}
