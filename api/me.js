@@ -1,8 +1,9 @@
 const {readSession,db,json}=require("./_lib");
 module.exports=async function(req,res){
+ let session=null;
  try{
   if(req.method!=="GET")return json(res,405,{error:"Method not allowed"});
-  const session=readSession(req);if(!session)return json(res,401,{authenticated:false});
+  session=readSession(req);if(!session)return json(res,401,{authenticated:false});
   let profile={steam_id:session.steamId,display_name:"Steam игрок",balance_kopecks:0};
   try{
    const rows=await db("profiles?steam_id=eq."+encodeURIComponent(session.steamId)+"&select=steam_id,display_name,balance_kopecks,created_at");
@@ -23,5 +24,9 @@ module.exports=async function(req,res){
    }catch(e){}
   }
   return json(res,200,{authenticated:true,profile});
- }catch(e){return json(res,200,{authenticated:true,profile:{steam_id:session.steamId,display_name:"Steam игрок",balance_kopecks:0}});}
+ }catch(e){
+  console.error("Falcon /api/me error:",e&&e.message?e.message:"unknown error");
+  if(!session)return json(res,500,{authenticated:false,error:"Session verification failed"});
+  return json(res,200,{authenticated:true,profile:{steam_id:session.steamId,display_name:"Steam игрок",balance_kopecks:0}});
+ }
 };
