@@ -79,7 +79,12 @@ function fillSelect(el,rows){
 function renderInventory(){
  const grid=$("inventoryGrid");grid.replaceChildren();
  $("inventoryCount").textContent=catalog.inventory.length+" скинов";
- if(!catalog.inventory.length){const e=document.createElement("div");e.className="picker-empty";e.textContent="В инвентаре пока нет доступных скинов. Можно использовать баланс от 10 ₽.";grid.append(e);return}
+ const cash=document.createElement("button");cash.type="button";cash.className="inventory-card"+(!$("sourceSelect").value?" selected":"");cash.setAttribute("aria-pressed",String(!$("sourceSelect").value));
+ const cashIcon=document.createElement("div");cashIcon.className="prize-placeholder";cashIcon.textContent="₽";
+ const cashName=document.createElement("b");cashName.textContent="Только баланс";
+ const cashPrice=document.createElement("small");cashPrice.textContent="Ставка от 10 ₽";
+ cash.append(cashIcon,cashName,cashPrice);cash.onclick=()=>{$("sourceSelect").value="";renderInventory();render()};grid.append(cash);
+ if(!catalog.inventory.length){const e=document.createElement("div");e.className="picker-empty";e.textContent="Других скинов пока нет. Для апгрейда можно использовать баланс от 10 ₽.";grid.append(e);return}
  for(const row of catalog.inventory){
   const card=document.createElement("button");card.type="button";card.className="inventory-card"+(String(row.id)===$("sourceSelect").value?" selected":"");card.setAttribute("aria-pressed",String(String(row.id)===$("sourceSelect").value));
   if(row.item.image_url){const img=document.createElement("img");img.src=row.item.image_url;img.alt="";img.loading="lazy";img.onerror=()=>{const p=document.createElement("div");p.className="prize-placeholder";p.textContent="🎁";img.replaceWith(p)};card.append(img)}else{const p=document.createElement("div");p.className="prize-placeholder";p.textContent="🎁";card.append(p)}
