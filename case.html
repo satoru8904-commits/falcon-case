@@ -22,7 +22,32 @@ const params=new URLSearchParams(location.search);const key=params.get('case')||
 document.getElementById('title').textContent=item.name;document.getElementById('price').textContent=item.price.toLocaleString('ru-RU')+' ₽';document.getElementById('caseImage').src=item.image;document.getElementById('art').classList.add(item.cls);
 function update(){document.getElementById('summary').textContent=amount+' '+(amount===1?'кейс':'кейса')+' · Итого: '+(item.price*amount).toLocaleString('ru-RU')+' ₽';document.getElementById('open').textContent='ОТКРЫТЬ '+amount+' '+(amount===1?'КЕЙС':'КЕЙСА')}
 document.querySelectorAll('.count').forEach(b=>b.addEventListener('click',()=>{if(busy)return;amount=Math.min(MAX_CASES_PER_OPEN,Number(b.dataset.count));document.querySelectorAll('.count').forEach(x=>x.classList.toggle('active',x===b));update()}));
-document.getElementById('open').addEventListener('click',()=>{if(!isAuthenticated){location.href='/api/auth/steam';return}if(busy)return;amount=Math.min(MAX_CASES_PER_OPEN,amount);busy=true;const btn=document.getElementById('open');btn.disabled=true;btn.textContent='ОТКРЫВАЕМ...';document.getElementById('results').classList.remove('show');setTimeout(()=>{const drops=document.getElementById('drops');drops.innerHTML='';for(let i=0;i<amount;i++){const prize=rollPrize();const d=document.createElement('div');d.className='drop';d.innerHTML='<div class="item">'+prize.icon+'</div><b>'+prize.name+'</b><small>'+prize.value.toLocaleString('ru-RU')+' ₽ · шанс '+prize.chance.toLocaleString('ru-RU')+'%</small>';drops.appendChild(d)}document.getElementById('results').classList.add('show');btn.disabled=false;busy=false;update();document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'})},1400)});
+document.getElementById('open').addEventListener('click',async()=>{
+ if(!isAuthenticated){location.href='/api/auth/steam';return}
+ if(busy)return;busy=true;
+ const btn=document.getElementById('open');btn.disabled=true;btn.textContent='ОТКРЫВАЕМ...';
+ document.getElementById('results').classList.remove('show');
+ try{
+  const response=await fetch('/api/cases/open',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({caseKey:key,amount})});
+  const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Не удалось открыть кейс');
+  const drops=document.getElementById('drops');drops.innerHTML='';
+  for(const prize of payload.drops||[]){
+   const d=document.createElement('div');d.className='drop';
+   const value=(prize.market_price_kopecks/100).toLocaleString('ru-RU');
+   d.innerHTML='<div class="item">🎁</div><b></b><small>'+value+' ₽ · шанс '+Number(prize.drop_chance).toLocaleString('ru-RU')+'%</small><button class="sell-prize" data-id="'+prize.inventory_id+'">ПРОДАТЬ ЗА '+value+' ₽</button>';
+   d.querySelector('b').textContent=prize.item_name;
+   d.querySelector('.sell-prize').addEventListener('click',async ev=>{
+    const sell=ev.currentTarget;sell.disabled=true;sell.textContent='ПРОДАЁМ...';
+    try{const sr=await fetch('/api/inventory/sell',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({inventoryId:prize.inventory_id})});const sd=await sr.json();if(!sr.ok)throw new Error(sd.error||'Ошибка продажи');sell.textContent='ПРОДАНО · +'+(sd.sale.sold_price_kopecks/100).toLocaleString('ru-RU')+' ₽';}
+    catch(err){sell.disabled=false;sell.textContent='ПОВТОРИТЬ ПРОДАЖУ';alert(err.message);}
+   });
+   drops.appendChild(d);
+  }
+  document.getElementById('results').classList.add('show');
+  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(e){alert(e.message);btn.disabled=false;busy=false;update();return;}
+ btn.disabled=false;busy=false;update();
+});
 let isAuthenticated=false;
 async function checkAuth(){
  const gate=document.getElementById('authGate'),stage=document.getElementById('caseStage');
