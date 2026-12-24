@@ -44,40 +44,43 @@ function source(){return catalog.inventory.find(x=>String(x.id)===$("sourceSelec
 function target(){return catalog.items.find(x=>String(x.id)===selectedTargetId)||null}
 function stake(){const n=Number($("balanceInput").value||0);return Number.isFinite(n)&&n>=0?Math.round(n*100):0}
 function setResult(t,error=false){$("result").textContent=t;$("result").className="result show"+(error?" error":"")}
+let wheelRotation=0;
 function animateServerOutcome(result,chance,mode){
  return new Promise(resolve=>{
   const disc=$("wheelDisc"),wheel=$("chanceWheel");
-  const computed=getComputedStyle(disc).transform;
-  let current=0;
-  if(computed&&computed!=="none"){
-   const values=computed.match(/matrix\(([^)]+)\)/);
-   if(values){const parts=values[1].split(",").map(Number);current=Math.atan2(parts[1],parts[0])*180/Math.PI;}
-  }
+  // Stop the idle spin and use a tracked angle; do not infer it from
+  // matrix()/matrix3d(), which differs across mobile browsers.
   wheel.classList.remove("spinning");
+  disc.style.animation="none";
   disc.style.transition="none";
-  disc.style.transform="rotate("+current+"deg)";
+  disc.style.transform="rotate("+wheelRotation+"deg)";
   void disc.offsetWidth;
-  const winAngle=Math.max(0,Math.min(270,Number(chance)||0)*3.6);
-  const desired=result==="success"?(winAngle/2):(winAngle+(360-winAngle)/2);
-  const stopAt=((360-desired)%360+360)%360;
-  const currentNorm=((current%360)+360)%360;
-  const alignment=(stopAt-currentNorm+360)%360;
-  const fast=mode==="fast";
-  const turns=fast?1.15:3.35;
-  const duration=fast?1750:5000;
-  const finalAngle=current+turns*360+alignment;
+  const winAngle=Math.max(0,Math.min(75,Number(chance)||0)*3.6);
+  // Green occupies [0, winAngle] clockwise from 12 o'clock.
+  // CSS rotates clockwise, therefore the pointer reads the inverse angle.
+  const desired=result==="success"
+   ? winAngle/2
+   : winAngle+(360-winAngle)/2;
+  const target=((360-desired)%360+360)%360;
+  const current=((wheelRotation%360)+360)%360;
+  const alignment=(target-current+360)%360;
+  const fast=mode==="fast",turns=fast?1.15:3.35,duration=fast?1750:5000;
+  const finalAngle=wheelRotation+turns*360+alignment;
   const easing=fast?"cubic-bezier(.18,.82,.22,1)":"cubic-bezier(.12,.62,.16,1)";
   let done=false,timer;
   const finish=()=>{
-   if(done)return;done=true;
-   clearTimeout(timer);
+   if(done)return;done=true;clearTimeout(timer);
    disc.removeEventListener("transitionend",onEnd);
    disc.style.transition="none";
+   wheelRotation=((finalAngle%360)+360)%360;
+   disc.style.transform="rotate("+wheelRotation+"deg)";
+   $("wheelPercent").textContent=(Number(chance)||0).toFixed(1)+"%";
+   $("wheelCaption").textContent=result==="success"?"WIN":"LOSE";
    resolve();
   };
   const onEnd=e=>{if(e.propertyName==="transform")finish()};
   disc.addEventListener("transitionend",onEnd);
-  timer=setTimeout(finish,duration+250);
+  timer=setTimeout(finish,duration+300);
   requestAnimationFrame(()=>{
    disc.style.transition="transform "+duration+"ms "+easing;
    requestAnimationFrame(()=>{disc.style.transform="rotate("+finalAngle+"deg)";});
