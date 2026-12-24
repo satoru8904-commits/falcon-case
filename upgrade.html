@@ -137,7 +137,7 @@ async function refreshMarketFilters(){
   const message=document.createElement("div");message.className="picker-empty";message.textContent=error.message;$("prizeGrid").append(message);
  }
 }
-function scheduleMarketRefresh(){clearTimeout(marketFilterTimer);marketFilterTimer=setTimeout(refreshMarketFilters,450)}
+function scheduleMarketRefresh(){clearTimeout(marketFilterTimer);marketFilterTimer=setTimeout(refreshMarketFilters,180)}
 $("prizeSearch").addEventListener("input",scheduleMarketRefresh);
 ["priceMin","priceMax"].forEach(id=>$(id).addEventListener("input",scheduleMarketRefresh));
 $("priceSort").addEventListener("change",renderTargets);
