@@ -100,6 +100,21 @@ function playEliteFinalAaa(){
  vocalTone({duration:.78,frequency:520,endFrequency:390,formant:820,level:.1155,wave:'sawtooth'});
 }
 
+function playStartJingle(){
+ // Playful high-pitched cartoon chirp; not a recorded child voice.
+ for(let i=0;i<3;i++)vocalTone({start:i*.19,duration:.16,frequency:760+i*110,endFrequency:1040+i*80,formant:1750,level:.075,wave:'triangle'});
+}
+function playProMeme(){
+ // Short comic descending "boing" with a soft impact.
+ vocalTone({duration:.42,frequency:690,endFrequency:115,formant:430,level:.13,wave:'sawtooth'});
+ vocalTone({start:.08,duration:.22,frequency:180,endFrequency:75,formant:260,level:.075,wave:'triangle'});
+}
+function playVipFanfare(){
+ // Distinct compact premium fanfare, synthesized.
+ [523.25,659.25,783.99,1046.5].forEach((hz,i)=>vocalTone({start:i*.14,duration:.48,frequency:hz,endFrequency:hz*.99,formant:hz*2,level:.065,wave:'sine'}));
+}
+
+
 async function playOpeningRoulette(wins){
  const shell=document.getElementById('rouletteShell'),art=document.getElementById('art'),flash=document.getElementById('openFlash');
  shell.className='roulette-shell active';shell.innerHTML='<div class="roulette-title">FALCON DROP SYSTEM · РУЛЕТКА</div>';
@@ -152,6 +167,9 @@ document.getElementById('open').addEventListener('click',async()=>{
   const payload=await response.json();if(!response.ok){if(response.status===402){const need=(payload.required_kopecks/100).toLocaleString('ru-RU'),have=(payload.balance_kopecks/100).toLocaleString('ru-RU');balanceMessage.textContent='Недостаточно средств на балансе. Нужно '+need+' ₽, доступно '+have+' ₽.';balanceMessage.classList.add('show');btn.disabled=false;busy=false;update();return;}throw new Error(payload.error||'Не удалось открыть кейс');}
   const winningDrops=payload.drops||[];
   if(key==='elite')playEliteMeows();
+  else if(key==='start')playStartJingle();
+  else if(key==='pro')playProMeme();
+  else if(key==='vip')playVipFanfare();
   await playOpeningRoulette(winningDrops);
   if(key==='elite')playEliteFinalAaa();
   const drops=document.getElementById('drops');drops.innerHTML='';
