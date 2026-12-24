@@ -65,10 +65,17 @@ function animateServerOutcome(result,chance,mode){
 function render(){
  const s=source(),t=target(),extra=stake(),total=(s?Number(s.item.market_price_kopecks):0)+extra;
  $("balance").textContent=money(catalog.balance_kopecks);
- const maxBalance=catalog.balance_kopecks/100,slider=$("balanceInput");
- slider.max=maxBalance.toFixed(2);if(Number(slider.value)>maxBalance)slider.value=maxBalance.toFixed(2);
+ const availableBalance=catalog.balance_kopecks/100,slider=$("balanceInput");
+ const selectedSource=source(),selectedTarget=target();
+ const sourceValue=selectedSource?Number(selectedSource.item.market_price_kopecks):0;
+ const targetValue=selectedTarget?Number(selectedTarget.market_price_kopecks):0;
+ // 75% cap is reached when total stake is 93.75% of target value.
+ const amountForMaxChance=targetValue>0?Math.max(0,Math.ceil(targetValue*0.9375-sourceValue)/100):availableBalance;
+ const sliderMax=Math.min(availableBalance,amountForMaxChance);
+ slider.max=sliderMax.toFixed(2);slider.disabled=slider.disabled||availableBalance<=0;
+ if(Number(slider.value)>sliderMax)slider.value=sliderMax.toFixed(2);
  $("balanceAmount").textContent=Number(slider.value||0).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽";
- $("balanceMax").textContent=money(catalog.balance_kopecks);
+ $("balanceMax").textContent=money(Math.round(sliderMax*100));
  $("balanceHint").textContent="Доступно "+money(catalog.balance_kopecks)+". Можно добавить часть или весь баланс.";
  $("fromName").textContent=s?s.item.name:(extra>0?"Только баланс":"Выбери вклад");$("fromValue").textContent=s?rubles(s.item.market_price_kopecks)+" · из инвентаря":(extra>0?money(extra)+" добавлено с баланса":"Предмет или сумма с баланса");
  $("toName").textContent=t?t.name:"Выбери цель";$("toValue").textContent=t?rubles(t.market_price_kopecks)+" · рынок SkinsFlow":"Цель апгрейда";
