@@ -53,9 +53,9 @@ function animateServerOutcome(result,chance,rollNumber,mode){
   let startAngle=wheelRotation;
   const transform=getComputedStyle(disc).transform;
   if(transform&&transform!=="none"){
-   const values=transform.match(/matrix\\(([^)]+)\\)/);
-   if(values){
-    const parts=values[1].split(",").map(Number);
+   const matrixValues=transform.startsWith("matrix(")?transform.slice(7,-1):"";
+   if(matrixValues){
+    const parts=matrixValues.split(",").map(Number);
     if(parts.length>=2&&Number.isFinite(parts[0])&&Number.isFinite(parts[1])){
      startAngle=((Math.atan2(parts[1],parts[0])*180/Math.PI)%360+360)%360;
     }
