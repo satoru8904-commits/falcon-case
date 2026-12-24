@@ -76,7 +76,7 @@ function render(){
  if(Number(slider.value)>sliderMax)slider.value=sliderMax.toFixed(2);
  $("balanceAmount").textContent=Number(slider.value||0).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽";
  $("balanceMax").textContent=money(Math.round(sliderMax*100));
- $("balanceHint").textContent="Доступно "+money(catalog.balance_kopecks)+". Можно добавить часть или весь баланс.";
+
  $("fromName").textContent=s?s.item.name:(extra>0?"Только баланс":"Выбери вклад");$("fromValue").textContent=s?rubles(s.item.market_price_kopecks)+" · из инвентаря":(extra>0?money(extra)+" добавлено с баланса":"Предмет или сумма с баланса");
  $("toName").textContent=t?t.name:"Выбери цель";$("toValue").textContent=t?rubles(t.market_price_kopecks)+" · рынок SkinsFlow":"Цель апгрейда";
  $("fromIcon").textContent=s?"🎁":"🎒";$("toIcon").textContent="💎";
