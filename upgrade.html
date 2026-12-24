@@ -136,15 +136,16 @@ function renderInventory(){
 function renderTargets(){
  const query=$("prizeSearch").value.trim().toLocaleLowerCase("ru"),min=$("priceMin").value===""?0:Number($("priceMin").value)*100,max=$("priceMax").value===""?Infinity:Number($("priceMax").value)*100,sort=$("priceSort").value;
  const matchingRows=catalog.items.filter(x=>x.name.toLocaleLowerCase("ru").includes(query)&&Number(x.market_price_kopecks)>=min&&Number(x.market_price_kopecks)<=max).sort((a,b)=>sort==="asc"?Number(a.market_price_kopecks)-Number(b.market_price_kopecks):Number(b.market_price_kopecks)-Number(a.market_price_kopecks));
- // Limit repeated cards by the exact (normalized name + market price) pair.
- // Keep other wear/price variants and different skins available in the picker.
+ // Hide every offer whose exact normalized name + market price pair occurs more than once.
+ // Different prices for the same skin remain separate offers.
  const duplicateCounts=new Map();
+ for(const item of matchingRows){
+  const key=String(item.name||"").normalize("NFKC").trim().toLocaleLowerCase("ru")+"|"+Math.round(Number(item.market_price_kopecks)||0);
+  duplicateCounts.set(key,(duplicateCounts.get(key)||0)+1);
+ }
  const rows=matchingRows.filter(item=>{
   const key=String(item.name||"").normalize("NFKC").trim().toLocaleLowerCase("ru")+"|"+Math.round(Number(item.market_price_kopecks)||0);
-  const count=duplicateCounts.get(key)||0;
-  if(count>=3)return false;
-  duplicateCounts.set(key,count+1);
-  return true;
+  return duplicateCounts.get(key)===1;
  });
  const visibleRows=rows.slice(0,targetVisibleLimit);
  $("prizeCount").textContent=visibleRows.length+" из "+rows.length+" подходящих · SkinsFlow";const grid=$("prizeGrid");grid.replaceChildren();if(!rows.length){const e=document.createElement("div");e.className="picker-empty";e.textContent="По этим фильтрам призы не найдены";grid.append(e);return}
