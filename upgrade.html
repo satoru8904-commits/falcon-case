@@ -132,7 +132,17 @@ function renderInventory(){
 }
 function renderTargets(){
  const query=$("prizeSearch").value.trim().toLocaleLowerCase("ru"),min=$("priceMin").value===""?0:Number($("priceMin").value)*100,max=$("priceMax").value===""?Infinity:Number($("priceMax").value)*100,sort=$("priceSort").value;
- const rows=catalog.items.filter(x=>x.name.toLocaleLowerCase("ru").includes(query)&&Number(x.market_price_kopecks)>=min&&Number(x.market_price_kopecks)<=max).sort((a,b)=>sort==="asc"?Number(a.market_price_kopecks)-Number(b.market_price_kopecks):Number(b.market_price_kopecks)-Number(a.market_price_kopecks));
+ const matchingRows=catalog.items.filter(x=>x.name.toLocaleLowerCase("ru").includes(query)&&Number(x.market_price_kopecks)>=min&&Number(x.market_price_kopecks)<=max).sort((a,b)=>sort==="asc"?Number(a.market_price_kopecks)-Number(b.market_price_kopecks):Number(b.market_price_kopecks)-Number(a.market_price_kopecks));
+ // Limit repeated cards by the exact (normalized name + market price) pair.
+ // Keep other wear/price variants and different skins available in the picker.
+ const duplicateCounts=new Map();
+ const rows=matchingRows.filter(item=>{
+  const key=String(item.name||"").normalize("NFKC").trim().toLocaleLowerCase("ru")+"|"+Math.round(Number(item.market_price_kopecks)||0);
+  const count=duplicateCounts.get(key)||0;
+  if(count>=3)return false;
+  duplicateCounts.set(key,count+1);
+  return true;
+ });
  const visibleRows=rows.slice(0,targetVisibleLimit);
  $("prizeCount").textContent=visibleRows.length+" из "+rows.length+" подходящих · SkinsFlow";const grid=$("prizeGrid");grid.replaceChildren();if(!rows.length){const e=document.createElement("div");e.className="picker-empty";e.textContent="По этим фильтрам призы не найдены";grid.append(e);return}
  for(const item of visibleRows){const card=document.createElement("button");card.type="button";card.className="prize-card"+(String(item.id)===selectedTargetId?" selected":"");card.setAttribute("aria-pressed",String(String(item.id)===selectedTargetId));if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt="";img.loading="lazy";img.onerror=()=>{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(item.name);img.replaceWith(p)};card.append(img)}else{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(item.name);card.append(p)}const name=document.createElement("b");name.textContent=item.name;const price=document.createElement("small");price.textContent=rubles(item.market_price_kopecks);card.append(name,price);card.onclick=()=>{selectedTargetId=String(item.id);renderTargets();render()};grid.append(card)}
