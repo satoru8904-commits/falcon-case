@@ -77,11 +77,15 @@ async function catalog(req,res){
   db("inventory?steam_id=eq."+encodeURIComponent(session.steamId)+"&status=eq.available&select=id,created_at,item:items!inner(id,name,image_url,market_price_kopecks,skinsflow_game)&item.skinsflow_game=eq.cs2&order=created_at.desc")
  ]);
  if(!profile||!profile[0])return json(res,404,{error:"Profile not found"});
- const cacheQuery="items?skinsflow_game=eq.cs2&active=eq.true&market_price_kopecks=gte."+Math.round(minRub*100)+"&market_price_kopecks=lte."+Math.round(maxRub*100)+"&select=id,name,image_url,market_price_kopecks,skinsflow_price_usd,skinsflow_item_id,skinsflow_synced_at&order=skinsflow_synced_at.desc&limit=1000";
+ const cacheQuery="items?skinsflow_game=eq.cs2&active=eq.true&market_price_kopecks=gte."+Math.round(minRub*100)+"&market_price_kopecks=lte."+Math.round(maxRub*100)+"&select=id,name,image_url,market_price_kopecks,skinsflow_price_usd,skinsflow_item_id,skinsflow_synced_at&order=market_price_kopecks.asc";
  let providerError=null,offersSynced=0,mode="live-market";
- // Reuse recently synchronized rows for this exact price band. This avoids
- // another provider round-trip while the visitor adjusts search/sort controls.
- let cachedRows=await db(cacheQuery);
+ // Read every cached row in the selected price band; do not silently truncate at 1000.
+ let cachedRows=[],cacheOffset=0,cachePage;
+ do{
+  cachePage=await db(cacheQuery,{headers:{Range:cacheOffset+"-"+(cacheOffset+999),"Range-Unit":"items"}});
+  if(Array.isArray(cachePage)&&cachePage.length)cachedRows.push(...cachePage);
+  cacheOffset+=1000;
+ }while(Array.isArray(cachePage)&&cachePage.length===1000&&cacheOffset<20000);
  const cachedNewest=(cachedRows||[]).reduce((v,x)=>Math.max(v,Date.parse(x.skinsflow_synced_at||"")||0),0);
  const cacheFresh=!!(cachedRows&&cachedRows.length&&cachedNewest>Date.now()-CACHE_TTL_MS);
  // Stale-while-serve: an existing catalog is more useful than a blank picker.
@@ -94,7 +98,7 @@ async function catalog(req,res){
  // 300-item cache was biased toward cheap skins and hid expensive offers.
  try{
   let all=[],cursor="",pages=0;
-  while(all.length<600&&pages<6){
+  while(pages<50&&all.length<10000){
    const query=new URLSearchParams({game:"cs2",price_from:(minRub/rate).toFixed(4),price_to:(maxRub/rate).toFixed(4)});
    // SkinsFlow defaults filter-mode results to ascending price. Only send sort_by
    // when descending is explicitly requested; this avoids an unnecessary validator input.
@@ -103,9 +107,10 @@ async function catalog(req,res){
    const result=await skinsflow("/market/search?"+query.toString());
    const batch=Array.isArray(result.data&&result.data.data)?result.data.data:[];
    all.push(...batch);
+   pages++;
    const next=String(result.data&&result.data.next_cursor||"");
    if(!next||next===cursor||!batch.length)break;
-   cursor=next;pages++;
+   cursor=next;
   }
   const unique=new Map();
   for(const x of all){
