@@ -52,7 +52,9 @@ async function catalog(req,res){
   if(name.length>=3){
    query.set("name",name);query.set("limit","100");query.set("offset",String(offset));
   }else{
-   if(minRub>0)query.set("price_from",(minRub/ rate).toFixed(4));
+   // SkinsFlow requires at least one search constraint. An explicit zero lower bound
+   // makes the default catalog request valid without forcing a name query.
+   query.set("price_from",(minRub/ rate).toFixed(4));
    if(Number.isFinite(maxRub))query.set("price_to",(maxRub/rate).toFixed(4));
    query.set("sort_by",String(params.sort||"asc")==="desc"?"-price":"price");
    if(cursor)query.set("cursor",cursor);
