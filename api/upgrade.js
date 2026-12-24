@@ -27,11 +27,19 @@ async function lookupImages(req,res){
  if(!ids.length)return json(res,200,{images:[]});
  const rows=await db("items?id=in.("+ids.join(",")+")&skinsflow_game=eq.cs2&active=eq.true&select=id,name,image_url");
  const missing=(rows||[]).filter(x=>!x.image_url);
- const images=await Promise.all(missing.map(async row=>{
-  const image=await steamImage(row.name);
-  if(image)await db("items?id=eq."+encodeURIComponent(row.id),{method:"PATCH",body:JSON.stringify({image_url:image}),headers:{Prefer:"return=minimal"}});
-  return {id:row.id,image_url:image};
- }));
+ const images=[];
+ // Steam Community Market rate-limits bursts. Resolve at most two images concurrently
+ // instead of launching one request per missing catalog item.
+ let nextImage=0;
+ async function imageWorker(){
+  while(nextImage<missing.length){
+   const row=missing[nextImage++];
+   const image=await steamImage(row.name);
+   if(image)await db("items?id=eq."+encodeURIComponent(row.id),{method:"PATCH",body:JSON.stringify({image_url:image}),headers:{Prefer:"return=minimal"}});
+   images.push({id:row.id,image_url:image});
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(2,missing.length)},()=>imageWorker()));
  return json(res,200,{images});
 }
 async function usdRubRate(){
