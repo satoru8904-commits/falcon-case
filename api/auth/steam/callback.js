@@ -5,7 +5,7 @@ module.exports=async function(req,res){try{if(req.method!=="GET")return json(res
    const profileResponse=await fetch("https://steamcommunity.com/profiles/"+steamId+"?xml=1",{headers:{"User-Agent":"FalconCase/1.0"}});
    if(profileResponse.ok){
     const xml=await profileResponse.text();
-    const readTag=(tag)=>{const m=xml.match(new RegExp("<"+tag+">([\\s\\S]*?)</"+tag+">","i"));return m?m[1].replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim():null;};
+    const readTag=(tag)=>{const m=xml.match(new RegExp("<"+tag+"[^>]*>([\\s\\S]*?)</"+tag+">","i"));if(!m)return null;return m[1].replace(/^\\s*<!\\[CDATA\\[/,"").replace(/\\]\\]>\\s*$/,"").replace(/<\\/?!\\[CDATA\\[|\\]\\]>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim()||null;};
     displayName=readTag("steamID")||displayName;
     avatarUrl=readTag("avatarFull")||readTag("avatarMedium")||null;
    }
