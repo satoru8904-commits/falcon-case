@@ -15,13 +15,13 @@ async function steamImage(name){
   if(!response.ok)throw new Error("Steam HTTP "+response.status);
   const data=await response.json(),matches=Array.isArray(data.results)?data.results:[];
   const exact=matches.find(x=>String(x.hash_name||x.name||"").trim().toLowerCase()===key.toLowerCase())||matches[0];
-  const icon=exact&&(exact.asset_description&&exact.asset_description.icon_url||exact.icon_url||exact.icon);
-  const image=typeof icon==="string"&&icon?(icon.startsWith("https://")?icon:"https://community.cloudflare.steamstatic.com/economy/image/"+icon+"/256fx256f"):null;
+  const icon=exact&&(exact.asset_description&&(exact.asset_description.icon_url_large||exact.asset_description.icon_url)||exact.icon_url||exact.icon);
+  const image=typeof icon==="string"&&icon?(icon.startsWith("https://")?icon:"https://community.cloudflare.steamstatic.com/economy/image/"+icon+"/360fx360f"):null;
   steamImageCache.set(key,image);return image;
  }catch(error){console.warn("Steam market image lookup failed for",key,error&&error.message);steamImageCache.set(key,null);return null;}
 }
 async function enrichSteamImages(rows){
- const missing=rows.filter(row=>!row.image_url).slice(0,180);
+ const missing=rows.filter(row=>!row.image_url).slice(0,300);
  let cursor=0;
  await Promise.all(Array.from({length:4},async()=>{while(cursor<missing.length){const row=missing[cursor++];row.image_url=await steamImage(row.name);}}));
 }
@@ -38,7 +38,7 @@ async function catalog(req,res){
  const params=req.query||{};
  const name=String(params.name||"").trim().slice(0,80);
  const minRub=Math.max(0,Number(params.min_price||0));
- const maxRub=params.max_price==null||params.max_price===""?Infinity:Number(params.max_price);
+ const maxRub=params.max_price==null||params.max_price===""?1000000:Number(params.max_price);
  if(!Number.isFinite(minRub)||(!Number.isFinite(maxRub)&&maxRub!==Infinity)||maxRub<minRub)return json(res,400,{error:"Invalid price filter"});
  const [profile,inventory,rate]=await Promise.all([
   db("profiles?steam_id=eq."+encodeURIComponent(session.steamId)+"&select=balance_kopecks"),
@@ -56,7 +56,7 @@ async function catalog(req,res){
    // makes the default catalog request valid without forcing a name query.
    query.set("price_from",(minRub/ rate).toFixed(4));
    if(Number.isFinite(maxRub))query.set("price_to",(maxRub/rate).toFixed(4));
-   query.set("sort_by",String(params.sort||"asc")==="desc"?"-price":"price");
+   query.set("sort_by",String(params.sort||"desc")==="desc"?"-price":"price");
    if(cursor)query.set("cursor",cursor);
   }
   const result=await skinsflow("/market/search?"+query.toString());
