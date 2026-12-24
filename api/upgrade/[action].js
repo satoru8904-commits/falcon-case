@@ -12,9 +12,9 @@ async function steamImage(name){
   const response=await fetch(url.toString(),{headers:{"Accept":"application/json","User-Agent":"Mozilla/5.0 FalconCase/1.0"}});
   if(!response.ok)throw new Error("Steam HTTP "+response.status);
   const data=await response.json(),matches=Array.isArray(data.results)?data.results:[];
-  const exact=matches.find(x=>String(x.market_hash_name||x.market_name||"").trim().toLowerCase()===key.toLowerCase());
-  const icon=exact&&typeof exact.icon_url==="string"?exact.icon_url:null;
-  const image=icon?(icon.startsWith("https://")?icon:"https://community.cloudflare.steamstatic.com/economy/image/"+icon+"/256fx256f"):null;
+  const exact=matches.find(x=>String(x.hash_name||x.market_hash_name||x.name||x.market_name||"").trim().toLowerCase()===key.toLowerCase());
+  const icon=exact&&(exact.asset_description&&exact.asset_description.icon_url||exact.icon_url);
+  const image=typeof icon==="string"&&icon?(icon.startsWith("https://")?icon:"https://community.cloudflare.steamstatic.com/economy/image/"+icon+"/256fx256f"):null;
   steamImageCache.set(key,image);return image;
  }catch(error){console.warn("Steam image lookup failed for",key,error&&error.message);steamImageCache.set(key,null);return null;}
 }
@@ -35,7 +35,7 @@ async function catalog(req,res){
  const [profile,inventory,market,rate]=await Promise.all([
   db("profiles?steam_id=eq."+encodeURIComponent(session.steamId)+"&select=balance_kopecks"),
   db("inventory?steam_id=eq."+encodeURIComponent(session.steamId)+"&status=eq.available&select=id,created_at,item:items!inner(id,name,image_url,market_price_kopecks,skinsflow_game)&item.skinsflow_game=eq.cs2&order=created_at.desc"),
-  (async()=>{const all=[];let cursor="";const seen=new Set();for(let page=0;page<30;page++){const query=new URLSearchParams({game:"cs2",price_from:"0.01",sort_by:"price"});if(cursor)query.set("cursor",cursor);const result=await skinsflow("/market/search?"+query.toString());const batch=Array.isArray(result.data&&result.data.data)?result.data.data:[];all.push(...batch);const next=String(result.data&&result.data.next_cursor||"");if(!result.data?.has_more||!next||seen.has(next))break;seen.add(next);cursor=next;}return {data:{data:all},mode:"live-market"};})(),usdRubRate()
+  (async()=>{const all=[];let cursor="";const seen=new Set();for(let page=0;page<6;page++){const query=new URLSearchParams({game:"cs2",price_from:"0.01",sort_by:"price"});if(cursor)query.set("cursor",cursor);const result=await skinsflow("/market/search?"+query.toString());const batch=Array.isArray(result.data&&result.data.data)?result.data.data:[];all.push(...batch);const next=String(result.data&&result.data.next_cursor||"");if(!result.data?.has_more||!next||seen.has(next))break;seen.add(next);cursor=next;}return {data:{data:all},mode:"live-market"};})(),usdRubRate()
  ]);
  if(!profile||!profile[0])return json(res,404,{error:"Profile not found"});
  const offers=Array.isArray(market.data&&market.data.data)?market.data.data:[];
