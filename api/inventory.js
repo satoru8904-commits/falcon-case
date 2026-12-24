@@ -1,4 +1,4 @@
-const {readSession,db,json}=require("./_lib");
+const {readSession,db,json}=require("../lib/api");
 module.exports=async function(req,res){
  try{
   if(req.method!=="GET")return json(res,405,{error:"Method not allowed"});
