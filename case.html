@@ -10,7 +10,7 @@
 .roulette-window{height:126px;overflow:hidden;position:relative;border:1px solid #294532;border-radius:11px;background:linear-gradient(90deg,#070c08,#142219 50%,#070c08)}
 .roulette-window:before{content:"";position:absolute;z-index:3;left:50%;top:0;bottom:0;width:2px;background:#baffc9;box-shadow:0 0 9px #54f58b,0 0 24px #54f58b;transform:translateX(-50%)}
 .roulette-window:after{content:"";position:absolute;z-index:2;inset:0;background:linear-gradient(90deg,#080e0a 0%,transparent 13%,transparent 87%,#080e0a 100%);pointer-events:none}
-.roulette-track{height:100%;display:flex;gap:8px;align-items:stretch;padding:9px;will-change:transform;transform:translateX(0)}
+.roulette-track{height:100%;display:flex;gap:8px;align-items:stretch;padding:9px;will-change:transform;transform:translate3d(0,0,0);backface-visibility:hidden;contain:layout paint}.roulette-window{contain:layout paint}.roulette-cell{contain:layout paint}
 .roulette-cell{flex:0 0 112px;border:1px solid #304638;border-radius:8px;background:linear-gradient(160deg,#1a2b20,#0e1711);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:8px;color:#eaffef}
 .roulette-cell .ri{font-size:31px;filter:drop-shadow(0 3px 8px #000)}.roulette-cell b{font-size:10px;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .roulette-cell small{font-size:9px;color:#9bb2a0}.roulette-cell.winner{border-color:#54f58b;background:linear-gradient(160deg,#285b37,#102519);box-shadow:inset 0 0 25px #54f58b35,0 0 20px #54f58b55}
@@ -18,9 +18,9 @@
 .roulette-shell.ultra .roulette-cell.winner{border-color:#fff;box-shadow:inset 0 0 35px #54f58b88,0 0 35px #fff,0 0 75px #54f58b}
 .roulette-pointer{height:0;width:0;border-left:8px solid transparent;border-right:8px solid transparent;border-top:10px solid #baffc9;margin:0 auto 0;filter:drop-shadow(0 0 5px #54f58b)}
 .open-flash{position:absolute;z-index:5;inset:0;background:#d7ffe2;opacity:0;pointer-events:none}.open-flash.go{animation:caseFlash .65s ease-out}
-.case-art.charging img{animation:caseCharge .85s ease-in-out infinite alternate}.case-art.charging:before{animation:ringPulse 1s ease-in-out infinite}.case-art.burst img{animation:caseBurst .65s cubic-bezier(.2,.8,.2,1) both}
+.case-art.charging img{animation:caseCharge .85s ease-in-out infinite alternate;will-change:transform}.case-art.charging:before{animation:ringPulse 1s ease-in-out infinite}.case-art.burst img{animation:caseBurst .65s cubic-bezier(.2,.8,.2,1) both;will-change:transform}
 .results.show{animation:resultIn .55s ease both}.drop{border-color:#355b40;box-shadow:0 8px 28px #0005}.drop .sell-prize{margin-top:10px;border:1px solid #42674a;border-radius:7px;padding:8px 10px;background:#17281c;color:#baffc9;font-size:10px;font-weight:900}.drop .sell-prize:disabled{opacity:.7}
-@keyframes rouletteIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes caseFlash{0%{opacity:0}18%{opacity:.9}100%{opacity:0}}@keyframes caseCharge{from{transform:scale(1) rotate(-2deg);filter:drop-shadow(0 0 12px #54f58b55)}to{transform:scale(1.09) rotate(2deg);filter:drop-shadow(0 0 35px #54f58b)} }@keyframes ringPulse{50%{transform:scale(1.14);opacity:.45}}@keyframes caseBurst{0%{transform:scale(1)}35%{transform:scale(1.3);filter:brightness(2) drop-shadow(0 0 45px #baffc9)}100%{transform:scale(.92);opacity:.35}}@keyframes resultIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes rouletteIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes caseFlash{0%{opacity:0}18%{opacity:.9}100%{opacity:0}}@keyframes caseCharge{from{transform:translate3d(0,0,0) scale(1) rotate(-2deg)}to{transform:translate3d(0,0,0) scale(1.09) rotate(2deg)}}@keyframes ringPulse{50%{transform:scale(1.14);opacity:.45}}@keyframes caseBurst{0%{transform:translate3d(0,0,0) scale(1)}35%{transform:translate3d(0,0,0) scale(1.3)}100%{transform:translate3d(0,0,0) scale(.92);opacity:.35}}@keyframes resultIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 @media(max-width:520px){.roulette-shell{padding:9px}.roulette-window{height:112px}.roulette-cell{flex-basis:94px}.roulette-cell .ri{font-size:27px}}
 </style></head><body><header><div class="wrap nav"><a class="brand" href="./index.html">FALCON <span>CASE</span></a><a class="back" href="./index.html#cases">← ВСЕ КЕЙСЫ</a></div></header>
 <main class="wrap"><div class="head"><div class="eyebrow">FALCON CASE / DROP SYSTEM</div><h1 id="title">FALCON START</h1><p>Выбери, сколько кейсов открыть одновременно</p></div>
@@ -59,6 +59,10 @@ async function playOpeningRoulette(wins){
  shell.className='roulette-shell active';shell.innerHTML='<div class="roulette-title">FALCON DROP SYSTEM · РУЛЕТКА</div>';
  art.classList.add('charging');await sleep(950);art.classList.remove('charging');art.classList.add('burst');flash.classList.remove('go');void flash.offsetWidth;flash.classList.add('go');await sleep(520);art.classList.remove('burst');
  const pool=activePrizePool();
+ // Reuse a small image sample in filler cells: the reel still looks varied,
+ // but opening 2–3 cases no longer starts 90–138 separate skin-image downloads.
+ const fillerPool=pool.filter(p=>p.image_url).sort(()=>Math.random()-.5).slice(0,12);
+ const visualPool=fillerPool.length?fillerPool:pool;
  const lanes=wins.map((winner,index)=>{
   const lane=document.createElement('div');lane.className='roulette-lane';
   const pointer=document.createElement('div');pointer.className='roulette-pointer';
@@ -67,11 +71,11 @@ async function playOpeningRoulette(wins){
   viewport.appendChild(track);lane.append(pointer,viewport);shell.appendChild(lane);
   const winIndex=34,fillerCount=46;
   for(let i=0;i<fillerCount;i++){
-   const p=pool[Math.floor(Math.random()*pool.length)],isWinner=i===winIndex;
+   const p=visualPool[Math.floor(Math.random()*visualPool.length)],isWinner=i===winIndex;
    const name=isWinner?winner.item_name:p.name,image=isWinner?winner.image_url:p.image_url;
    const price=isWinner?Number(winner.market_price_kopecks||0)/100:p.value;
    const cell=document.createElement('div');cell.className='roulette-cell'+(isWinner?' winner':'');
-   const visual=image?'<img class="roulette-image" src="'+image+'" alt="">':'<div class="ri">◇</div>';
+   const visual=image?'<img class="roulette-image" src="'+image+'" alt="" loading="eager" decoding="async" fetchpriority="'+(isWinner?'high':'low')+'">':'<div class="ri">◇</div>';
    cell.innerHTML=visual+'<b></b><small>'+price.toLocaleString('ru-RU')+' ₽</small>';cell.querySelector('b').textContent=name;track.appendChild(cell);
   }
   const rarity=rarityClass(winner);if(rarity)lane.classList.add(rarity);
@@ -79,8 +83,8 @@ async function playOpeningRoulette(wins){
  });
  await Promise.all(lanes.map(async({track,viewport,cell})=>{
   const target=viewport.clientWidth/2-(cell.offsetLeft+cell.offsetWidth/2);
-  track.style.transition='none';track.style.transform='translateX(0)';void track.offsetWidth;
-  await sleep(80);track.style.transition='transform 5.2s cubic-bezier(.08,.78,.12,1)';track.style.transform='translateX('+target+'px)';
+  track.style.transition='none';track.style.transform='translate3d(0,0,0)';void track.offsetWidth;
+  await sleep(80);track.style.transition='transform 5.2s cubic-bezier(.08,.78,.12,1)';track.style.transform='translate3d('+target+'px,0,0)';
   await sleep(5350);cell.classList.add('winner');
  }));
  await sleep(500);shell.classList.remove('active');
