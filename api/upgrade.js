@@ -70,31 +70,20 @@ async function catalog(req,res){
   usdRubRate()
  ]);
  if(!profile||!profile[0])return json(res,404,{error:"Profile not found"});
- // SkinsFlow /market/items is the supported price-list endpoint. It returns grouped
- // names and lowest prices; /market/search accepts those exact names via names[].
- // Avoid price-filter mode here because the provider currently rejects our filter request.
- const priceList=await skinsflow("/market/items?game=cs2");
- const listed=Array.isArray(priceList.data&&priceList.data.data)?priceList.data.data:[];
- const readUsdPrice=x=>{
-  for(const key of ["price_usd","min_price_usd","lowest_price_usd","min_price","lowest_price","price"]){
-   const raw=x&&x[key];
-   if(raw!==undefined&&raw!==null&&raw!==""&&Number.isFinite(Number(raw))&&Number(raw)>0)return Number(raw);
-  }
-  return NaN;
- };
- const minUsd=minRub/rate,maxUsd=maxRub/rate;
- const selectedNames=listed
-  .map(x=>({name:String(x.name||x.market_hash_name||"").trim(),price:readUsdPrice(x)}))
-  .filter(x=>x.name&&Number.isFinite(x.price)&&x.price>=minUsd&&x.price<=maxUsd)
-  .sort((a,b)=>minRub>CATALOG_MIN_RUB?b.price-a.price:a.price-b.price)
-  .slice(0,300);
+ // Use SkinsFlow's documented filter mode directly. Price filters are USD,
+ // and paging is cursor-based. Do not derive available offers from the grouped
+ // /market/items list: that list only contains lowest-price summaries per name.
  const all=[];
- for(let i=0;i<selectedNames.length&&all.length<300;i+=100){
-  const query=new URLSearchParams({game:"cs2"});
-  for(const item of selectedNames.slice(i,i+100))query.append("names[]",item.name);
+ let cursor="",pages=0;
+ while(all.length<300&&pages<6){
+  const query=new URLSearchParams({game:"cs2",price_from:(minRub/rate).toFixed(4),price_to:(maxRub/rate).toFixed(4),sort_by:params.sort==="desc"?"-price":"price"});
+  if(cursor)query.set("cursor",cursor);
   const result=await skinsflow("/market/search?"+query.toString());
   const batch=Array.isArray(result.data&&result.data.data)?result.data.data:[];
   all.push(...batch);
+  const next=String(result.data&&result.data.next_cursor||"");
+  if(!next||next===cursor||!batch.length)break;
+  cursor=next;pages++;
  }
  // The same market item can be returned more than once across name batches.
  // Deduplicate by the database's unique (game, item_id) key before UPSERT.
