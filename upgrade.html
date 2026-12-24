@@ -19,24 +19,31 @@ const $=id=>document.getElementById(id);let catalog={balance_kopecks:0,items:[],
 const imageLookupStarted=new Set();let targetVisibleLimit=120;
 async function loadMissingImages(){
  // Backfill every missing image in the loaded CS2 catalog, not only the first page.
- const pending=catalog.items.filter(x=>!x.image_url).slice(0,72);
+ const pending=catalog.items.filter(x=>!x.image_url);
  if(!pending.length)return;
- let completed=0,foundTotal=0;
- for(let offset=0;offset<pending.length;offset+=36){
-  const batch=pending.slice(offset,offset+36);
-  try{
-   const response=await fetch("/api/upgrade?action=images",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:batch.map(x=>x.id)})});
-   if(!response.ok){console.warn("Skin image batch failed",offset,response.status);break;}
-   const data=await response.json();
-   const found=new Map((data.images||[]).filter(x=>x.image_url).map(x=>[String(x.id),x.image_url]));
-   for(const item of catalog.items){const url=found.get(String(item.id));if(url)item.image_url=url;}
-   for(const row of catalog.inventory){const url=found.get(String(row.item.id));if(url)row.item.image_url=url;}
-   completed+=batch.length;foundTotal+=found.size;
-   if(offset===0||offset+36>=pending.length||offset%360===0){renderTargets();renderInventory();}
-  }catch(error){console.warn("Skin image lookup failed",error);break;}
+ let completed=0,foundTotal=0,failedBatches=0;
+ const batches=[];
+ for(let offset=0;offset<pending.length;offset+=36)batches.push({offset,items:pending.slice(offset,offset+36)});
+ // Run three independent batches at once. The API itself uses two workers per batch,
+ // so this keeps image lookups parallel without flooding Supabase or the public catalog.
+ let nextBatch=0;
+ async function batchWorker(){
+  while(nextBatch<batches.length){
+   const batch=batches[nextBatch++];
+   try{
+    const response=await fetch("/api/upgrade?action=images",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:batch.items.map(x=>x.id)})});
+    if(!response.ok){failedBatches++;console.warn("Skin image batch failed",batch.offset,response.status);continue;}
+    const data=await response.json();
+    const found=new Map((data.images||[]).filter(x=>x.image_url).map(x=>[String(x.id),x.image_url]));
+    for(const item of catalog.items){const url=found.get(String(item.id));if(url)item.image_url=url;}
+    for(const row of catalog.inventory){const url=found.get(String(row.item.id));if(url)row.item.image_url=url;}
+    completed+=batch.items.length;foundTotal+=found.size;
+   }catch(error){failedBatches++;console.warn("Skin image lookup failed",batch.offset,error);}
+  }
  }
+ await Promise.all(Array.from({length:Math.min(3,batches.length)},()=>batchWorker()));
  renderTargets();renderInventory();
- console.info("CS2 image backfill:",{processed:completed,found:foundTotal,total:pending.length});
+ console.info("CS2 image backfill:",{processed:completed,found:foundTotal,total:pending.length,failedBatches,remaining:pending.length-completed});
 }
 const money=k=>(Number(k||0)/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽";
 const rubles=k=>(Number(k||0)/100).toLocaleString("ru-RU",{maximumFractionDigits:2})+" ₽";
@@ -67,9 +74,20 @@ function animateServerOutcome(result,chance,rollNumber,mode){
   disc.style.transform="rotate("+startAngle+"deg)";
   void disc.offsetWidth;
 
-  // Every number occupies one 0.036-degree sector. The pointer must stop
-  // at the exact center of the server's roll sector, not merely inside WIN/LOSE.
-  const roll=Math.max(1,Math.min(10000,Math.trunc(Number(rollNumber)||1)));
+  // The server returns the same roll_number used by SQL to decide the outcome.
+  // Never silently substitute 1: that would show a false landing position.
+  const roll=Number(rollNumber);
+  const winLimit=Math.round(Number(chance)*100);
+  if(!Number.isInteger(roll)||roll<1||roll>10000||!Number.isFinite(winLimit)||winLimit<1||winLimit>7500){
+   wheel.classList.remove("spinning");
+   throw new Error("Сервер не вернул корректное число рулетки. Обнови страницу; ставка уже обработана сервером.");
+  }
+  const expectedResult=roll<=winLimit?"success":"failed";
+  if(result!==expectedResult){
+   wheel.classList.remove("spinning");
+   throw new Error("Результат и число рулетки от сервера не совпадают. Обратись в поддержку; повторно ставку не запускай.");
+  }
+  // Each of the 10,000 values owns one 0.036° sector; stop at its center.
   const desired=(roll-0.5)*360/10000;
   const target=((360-desired)%360+360)%360;
   const alignment=(target-startAngle%360+360)%360;
