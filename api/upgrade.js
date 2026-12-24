@@ -81,9 +81,19 @@ async function catalog(req,res){
   const batch=Array.isArray(result.data&&result.data.data)?result.data.data:[];
   all.push(...batch);
  }
- const offers=all.slice(0,300).filter(x=>Number.isSafeInteger(Number(x.item_id))&&String(x.name||"").trim()&&Number.isFinite(Number(x.price_usd))&&Number(x.price_usd)>0)
-  .filter(x=>Number(x.price_usd)*rate>=minRub&&(maxRub===Infinity||Number(x.price_usd)*rate<=maxRub))
-  .map(x=>({skinsflow_game:"cs2",skinsflow_item_id:Number(x.item_id),skinsflow_price_usd:Number(x.price_usd),skinsflow_synced_at:new Date().toISOString(),name:String(x.name).slice(0,200),image_url:(typeof x.image_url==="string"&&x.image_url.startsWith("https://")?x.image_url:(typeof x.image==="string"&&x.image.startsWith("https://")?x.image:(typeof x.icon_url==="string"&&x.icon_url.startsWith("https://")?x.icon_url:(typeof x.icon==="string"&&x.icon.startsWith("https://")?x.icon:null)))),market_price_kopecks:Math.max(1,Math.round(Number(x.price_usd)*rate*100)),active:true}));
+ // The same market item can be returned more than once across name batches.
+ // Deduplicate by the database's unique (game, item_id) key before UPSERT.
+ const uniqueOffers=new Map();
+ for(const x of all){
+  const itemId=Number(x.item_id),price=Number(x.price_usd),itemName=String(x.name||"").trim();
+  if(!Number.isSafeInteger(itemId)||itemId<=0||!itemName||!Number.isFinite(price)||price<=0)continue;
+  const rub=price*rate;
+  if(rub<minRub||rub>maxRub)continue;
+  const previous=uniqueOffers.get(itemId);
+  if(previous&&Number(previous.price_usd)<=price)continue;
+  uniqueOffers.set(itemId,x);
+ }
+ const offers=[...uniqueOffers.values()].slice(0,300).map(x=>({skinsflow_game:"cs2",skinsflow_item_id:Number(x.item_id),skinsflow_price_usd:Number(x.price_usd),skinsflow_synced_at:new Date().toISOString(),name:String(x.name).trim().slice(0,200),image_url:(typeof x.image_url==="string"&&x.image_url.startsWith("https://")?x.image_url:(typeof x.image==="string"&&x.image.startsWith("https://")?x.image:(typeof x.icon_url==="string"&&x.icon_url.startsWith("https://")?x.icon_url:(typeof x.icon==="string"&&x.icon.startsWith("https://")?x.icon:null)))),market_price_kopecks:Math.max(1,Math.round(Number(x.price_usd)*rate*100)),active:true}));
  if(!offers.length)return json(res,200,{balance_kopecks:Number(profile[0].balance_kopecks||0),items:[],inventory:inventory||[],market:{source:"SkinsFlow",mode:"live-market",game:"cs2",count:0,offers_synced:0,price_min_rub:CATALOG_MIN_RUB,price_max_rub:CATALOG_MAX_RUB,usd_rub_rate:rate,updated_at:new Date().toISOString()}});
  await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(offers),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
  const itemIds=[...new Set(offers.map(x=>x.skinsflow_item_id))];
