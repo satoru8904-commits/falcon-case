@@ -5,8 +5,19 @@ module.exports=async function(req,res){
   if(req.method==="GET"){
    const caseKey=String(req.query&&req.query.caseKey||"start");
    if(!allowedCases.includes(caseKey))return json(res,400,{error:"Invalid case"});
-   const rows=await db("case_prizes?case_key=eq."+encodeURIComponent(caseKey)+"&select=chance,item:items(id,name,image_url,market_price_kopecks)&order=chance.desc");
-   return json(res,200,{prizes:(rows||[]).filter(x=>x.item).map(x=>({item_id:x.item.id,name:x.item.name,image_url:x.item.image_url,market_price_kopecks:x.item.market_price_kopecks,chance:Number(x.chance)}))});
+   // Read the prize links and item records separately. This avoids relying on
+   // PostgREST's embedded relationship cache for the public case contents API.
+   const prizeRows=await db("case_prizes?case_key=eq."+encodeURIComponent(caseKey)+"&select=item_id,chance&order=chance.desc");
+   if(!Array.isArray(prizeRows)||!prizeRows.length)return json(res,200,{prizes:[]});
+   const itemIds=[...new Set(prizeRows.map(x=>Number(x.item_id)).filter(Number.isSafeInteger))];
+   if(!itemIds.length)return json(res,200,{prizes:[]});
+   const items=await db("items?id=in.("+itemIds.join(",")+")&select=id,name,image_url,market_price_kopecks");
+   const byId=new Map((items||[]).map(x=>[Number(x.id),x]));
+   const prizes=prizeRows.map(row=>{
+    const item=byId.get(Number(row.item_id));
+    return item?{item_id:item.id,name:item.name,image_url:item.image_url,market_price_kopecks:item.market_price_kopecks,chance:Number(row.chance)}:null;
+   }).filter(Boolean);
+   return json(res,200,{prizes});
   }
   if(req.method!=="POST")return json(res,405,{error:"Method not allowed"});
   const session=readSession(req);if(!session)return json(res,401,{error:"Steam sign-in required"});
