@@ -46,9 +46,16 @@ async function catalog(req,res){
  const session=readSession(req);if(!session)return json(res,401,{error:"Steam sign-in required"});
  const params=req.query||{};
  const name=String(params.name||"").trim().slice(0,80);
- const minRub=Math.max(0,Number(params.min_price||0));
- const maxRub=params.max_price==null||params.max_price===""?Infinity:Number(params.max_price);
- if(!Number.isFinite(minRub)||(!Number.isFinite(maxRub)&&maxRub!==Infinity)||maxRub<minRub)return json(res,400,{error:"Invalid price filter"});
+ // The public catalog is always synchronized from SkinsFlow within this fixed RUB band.
+ // Optional UI filters may narrow the band, but can never expand it beyond these limits.
+ const CATALOG_MIN_RUB=20;
+ const CATALOG_MAX_RUB=500000;
+ const requestedMin=params.min_price==null||String(params.min_price).trim()===""?CATALOG_MIN_RUB:Number(params.min_price);
+ const requestedMax=params.max_price==null||String(params.max_price).trim()===""?CATALOG_MAX_RUB:Number(params.max_price);
+ if(!Number.isFinite(requestedMin)||!Number.isFinite(requestedMax)||requestedMax<requestedMin)return json(res,400,{error:"Invalid price filter"});
+ const minRub=Math.max(CATALOG_MIN_RUB,requestedMin);
+ const maxRub=Math.min(CATALOG_MAX_RUB,requestedMax);
+ if(maxRub<minRub)return json(res,200,{items:[],inventory:[],market:{source:"SkinsFlow",mode:"live-market",game:"cs2",count:0,offers_synced:0,price_min_rub:CATALOG_MIN_RUB,price_max_rub:CATALOG_MAX_RUB}});
  const [profile,inventory,rate]=await Promise.all([
   db("profiles?steam_id=eq."+encodeURIComponent(session.steamId)+"&select=balance_kopecks"),
   db("inventory?steam_id=eq."+encodeURIComponent(session.steamId)+"&status=eq.available&select=id,created_at,item:items!inner(id,name,image_url,market_price_kopecks,skinsflow_game)&item.skinsflow_game=eq.cs2&order=created_at.desc"),
@@ -58,19 +65,14 @@ async function catalog(req,res){
  const all=[];let cursor="",offset=0;const seen=new Set();
  for(let page=0;page<30&&all.length<300;page++){
   const query=new URLSearchParams({game:"cs2"});
+  // Always request only the configured market band, even when no UI filters are filled.
+  query.set("price_from",(minRub/rate).toFixed(4));
+  query.set("price_to",(maxRub/rate).toFixed(4));
+  query.set("sort_by",String(params.sort||"asc")==="desc"?"-price":"price");
   if(name.length>=3){
    query.set("name",name);query.set("limit","100");query.set("offset",String(offset));
-  }else{
-   // The provider's documented default catalog request is game=cs2 only.
-   // Enter filter mode only when the visitor explicitly supplies a price bound.
-   const hasMin=params.min_price!=null&&String(params.min_price).trim()!==""&&minRub>0;
-   const hasMax=params.max_price!=null&&String(params.max_price).trim()!=="";
-   if(hasMin)query.set("price_from",(minRub/rate).toFixed(4));
-   if(hasMax)query.set("price_to",(maxRub/rate).toFixed(4));
-   if(hasMin||hasMax){
-    query.set("sort_by",String(params.sort||"desc")==="desc"?"-price":"price");
-    if(cursor)query.set("cursor",cursor);
-   }
+  }else if(cursor){
+   query.set("cursor",cursor);
   }
   const result=await skinsflow("/market/search?"+query.toString());
   const batch=Array.isArray(result.data&&result.data.data)?result.data.data:[];
@@ -88,11 +90,11 @@ async function catalog(req,res){
  const offers=all.slice(0,300).filter(x=>Number.isSafeInteger(Number(x.item_id))&&String(x.name||"").trim()&&Number.isFinite(Number(x.price_usd))&&Number(x.price_usd)>0)
   .filter(x=>Number(x.price_usd)*rate>=minRub&&(maxRub===Infinity||Number(x.price_usd)*rate<=maxRub))
   .map(x=>({skinsflow_game:"cs2",skinsflow_item_id:Number(x.item_id),skinsflow_price_usd:Number(x.price_usd),skinsflow_synced_at:new Date().toISOString(),name:String(x.name).slice(0,200),image_url:(typeof x.image_url==="string"&&x.image_url.startsWith("https://")?x.image_url:(typeof x.image==="string"&&x.image.startsWith("https://")?x.image:(typeof x.icon_url==="string"&&x.icon_url.startsWith("https://")?x.icon_url:(typeof x.icon==="string"&&x.icon.startsWith("https://")?x.icon:null)))),market_price_kopecks:Math.max(1,Math.round(Number(x.price_usd)*rate*100)),active:true}));
- if(!offers.length)return json(res,200,{balance_kopecks:Number(profile[0].balance_kopecks||0),items:[],inventory:inventory||[],market:{source:"SkinsFlow",mode:"live-market",game:"cs2",count:0,offers_synced:0,usd_rub_rate:rate,updated_at:new Date().toISOString()}});
+ if(!offers.length)return json(res,200,{balance_kopecks:Number(profile[0].balance_kopecks||0),items:[],inventory:inventory||[],market:{source:"SkinsFlow",mode:"live-market",game:"cs2",count:0,offers_synced:0,price_min_rub:CATALOG_MIN_RUB,price_max_rub:CATALOG_MAX_RUB,usd_rub_rate:rate,updated_at:new Date().toISOString()}});
  await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(offers),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
  const itemIds=[...new Set(offers.map(x=>x.skinsflow_item_id))];
  const items=itemIds.length?await db("items?skinsflow_game=eq.cs2&skinsflow_item_id=in.("+itemIds.join(",")+")&active=eq.true&select=id,name,image_url,market_price_kopecks,skinsflow_price_usd,skinsflow_item_id&order=market_price_kopecks.asc"):[];
- return json(res,200,{balance_kopecks:Number(profile[0].balance_kopecks||0),items:items||[],inventory:inventory||[],market:{source:"SkinsFlow",images_source:"Steam Community Market",images_enabled:true,images_matched:offers.filter(x=>!!x.image_url).length,mode:"live-market",game:"cs2",count:(items||[]).length,offers_synced:offers.length,usd_rub_rate:rate,updated_at:new Date().toISOString()}});
+ return json(res,200,{balance_kopecks:Number(profile[0].balance_kopecks||0),items:items||[],inventory:inventory||[],market:{source:"SkinsFlow",images_source:"Steam Community Market",images_enabled:true,images_matched:offers.filter(x=>!!x.image_url).length,mode:"live-market",game:"cs2",count:(items||[]).length,offers_synced:offers.length,price_min_rub:CATALOG_MIN_RUB,price_max_rub:CATALOG_MAX_RUB,usd_rub_rate:rate,updated_at:new Date().toISOString()}});
 }
 async function attempt(req,res){
  if(req.method!=="POST")return json(res,405,{error:"Method not allowed"});
