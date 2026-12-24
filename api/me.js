@@ -14,9 +14,9 @@ module.exports=async function(req,res){
     const upstream=await fetch("https://steamcommunity.com/profiles/"+session.steamId+"?xml=1",{headers:{"User-Agent":"FalconCase/1.0"}});
     if(upstream.ok){
      const xml=await upstream.text();
-     const match=xml.match(/<steamID[^>]*>([\s\S]*?)<\\/steamID>/i);
+     const match=xml.match(/<steamID[^>]*>([\s\S]*?)<\/steamID>/i);
      if(match){
-      const name=match[1].replace(/^\s*<!\\[CDATA\\[/,"").replace(/\\]\\]>\s*$/,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
+      const name=match[1].replace(/^\s*<!\[CDATA\[/,"").replace(/\]\]>\s*$/,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
       if(name){profile.display_name=name;try{await db("profiles?steam_id=eq."+encodeURIComponent(session.steamId),{method:"PATCH",body:JSON.stringify({display_name:name})});}catch(e){}}
      }
     }
