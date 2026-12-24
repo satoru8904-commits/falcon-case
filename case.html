@@ -60,9 +60,11 @@ async function playOpeningRoulette(wins){
   const fillerCount=46;
   for(let i=0;i<fillerCount;i++){
    const p=pool[Math.floor(Math.random()*pool.length)],isWinner=i===winIndex;
-   const name=isWinner?winner.item_name:p.name,icon=isWinner?prizeIcon(winner.item_name):p.icon;
+   const name=isWinner?winner.item_name:p.name,image=isWinner?winner.image_url:p.image_url;
    const price=isWinner?Number(winner.market_price_kopecks||0)/100:p.value;
-   const cell=document.createElement('div');cell.className='roulette-cell'+(isWinner?' winner':'');cell.innerHTML='<div class="ri">'+icon+'</div><b></b><small>'+price.toLocaleString('ru-RU')+' ₽</small>';cell.querySelector('b').textContent=name;track.appendChild(cell);
+   const cell=document.createElement('div');cell.className='roulette-cell'+(isWinner?' winner':'');
+   const visual=image?'<img class="roulette-image" src="'+image+'" alt="">':'<div class="ri">◇</div>';
+   cell.innerHTML=visual+'<b></b><small>'+price.toLocaleString('ru-RU')+' ₽</small>';cell.querySelector('b').textContent=name;track.appendChild(cell);
   }
   shell.classList.remove('rare','ultra');const rarity=rarityClass(winner);if(rarity)shell.classList.add(rarity);
   const cell=track.children[winIndex],viewport=document.getElementById('rouletteWindow');
