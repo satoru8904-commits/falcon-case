@@ -58,7 +58,7 @@ async function usdRubRate(){
  if(!response.ok)throw new Error("Не удалось получить курс USD/RUB");
  const data=await response.json(),rate=Number(data&&data.rates&&data.rates.RUB);
  if(!Number.isFinite(rate)||rate<=0)throw new Error("Некорректный курс USD/RUB");
- usdRubCache={rate,expiresAt:Date.now()+5*60*1000};
+ usdRubCache={rate,expiresAt:Date.now()+60*60*1000};
  return rate;
 }
 async function catalog(req,res){
