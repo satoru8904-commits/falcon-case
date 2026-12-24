@@ -52,7 +52,9 @@ module.exports=async function(req,res){
   if(req.method!=="GET")return json(res,405,{error:"Method not allowed"});
   try{const q=new URLSearchParams();const game=["cs2","dota2","rust"].includes(String(req.query.game||"cs2"))?String(req.query.game||"cs2"):"cs2";q.set("game",game);
    if(path==="market/items"){const result=await skinsflow("/market/items?"+q.toString());res.setHeader("Cache-Control","s-maxage=60, stale-while-revalidate=120");return json(res,200,{...result.data,mode:result.mode})}
-   for(const key of ["name","names[]","price_from","price_to","float_from","float_to","only_unlocked","sort_by","limit","offset","cursor"]){const v=req.query[key];if(typeof v==="string"&&v.length&&v.length<=200)q.set(key,v)}
+   for(const key of ["name","price_from","price_to","float_from","float_to","only_unlocked","sort_by","limit","offset","cursor"]){const v=req.query[key];if(typeof v==="string"&&v.length&&v.length<=200&&(key!=="name"||v.trim().length>=3))q.set(key,v)}
+   const exactNames=req.query["names[]"];
+   if(exactNames){const values=Array.isArray(exactNames)?exactNames:[exactNames];for(const value of values.slice(0,100)){if(typeof value==="string"&&value.trim()&&value.length<=200)q.append("names[]",value.trim())}}
    const delivery=req.query["delivery_types[]"]||req.query.delivery_types;if(delivery){const values=Array.isArray(delivery)?delivery:String(delivery).split(",");for(const v of values)if(["1","2"].includes(String(v)))q.append("delivery_types[]",String(v))}
    const result=await skinsflow("/market/search?"+q.toString());res.setHeader("Cache-Control","s-maxage=15, stale-while-revalidate=30");return json(res,200,{...result.data,mode:result.mode})
   }catch(error){console.error("SkinsFlow market:",error);return json(res,error.status||502,{error:error.code||"market_unavailable",message:error.message})}
