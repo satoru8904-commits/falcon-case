@@ -65,7 +65,7 @@ document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='
  login.textContent='ПРОВЕРКА…';login.removeAttribute('href');login.style.pointerEvents='none';
  let response=null;
  for(let attempt=0;attempt<3;attempt++){try{response=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(response.ok||response.status===401||response.status===404)break;}catch{}if(attempt<2)await new Promise(r=>setTimeout(r,250*(attempt+1)));}
- if(response&&response.ok){try{const data=await response.json();if(data.authenticated){login.href='./account.html';login.textContent='';if(data.profile.avatar_url){const img=document.createElement('img');img.src=data.profile.avatar_url;img.alt='';img.style.cssText='width:25px;height:25px;border-radius:50%;object-fit:cover';login.appendChild(img);}const name=document.createElement('span');name.textContent=data.profile.display_name||'АККАУНТ';name.style.cssText='max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';login.appendChild(name);login.style.pointerEvents='';return;}}catch{}}
+ if(response&&response.ok){try{const data=await response.json();if(data.authenticated){login.href='./account.html';login.textContent='';const name=document.createElement('span');name.textContent=data.profile.display_name||'АККАУНТ';name.style.cssText='max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';login.appendChild(name);login.style.pointerEvents='';return;}}catch{}}
  login.href='/api/auth/steam';login.textContent='ВОЙТИ ЧЕРЕЗ STEAM';login.style.pointerEvents='';
 })();
 </script>
