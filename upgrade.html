@@ -11,7 +11,7 @@
 <div class="balance-slider-box"><div class="balance-slider-head"><label for="balanceInput">ДОБАВИТЬ С БАЛАНСА</label><strong id="balanceAmount">0,00 ₽</strong></div><input id="balanceInput" class="balance-slider" type="range" min="0" max="0" step="0.01" value="0" disabled aria-label="Сумма добавления с баланса"><div class="balance-slider-foot"><span>0 ₽</span><span id="balanceMax">0 ₽</span></div></div>
 <button class="run" id="run" disabled>ПОПРОБОВАТЬ UPGRADE</button>
 <div class="slots"><div class="slot"><div><div class="symbol" id="fromIcon">🎒</div><b id="fromName">Твой предмет</b><small id="fromValue">Загружаем инвентарь…</small></div></div><div class="arrow">➜</div><div class="slot"><div><div class="symbol" id="toIcon">💎</div><b id="toName">Целевой предмет</b><small id="toValue">Выбери предмет дороже</small></div></div></div>
-<section class="inventory-picker"><div class="picker-head"><strong>ТВОЙ ИНВЕНТАРЬ</strong><span id="inventoryCount">Загрузка…</span></div><div class="inventory-grid" id="inventoryGrid"><div class="picker-empty">Загружаем твои скины…</div></div><select id="sourceSelect" hidden disabled><option value="">Без скина</option></select><small style="color:var(--muted)">Выбери скин для ставки или используй баланс. Выбранный скин списывается при попытке.</small></section><section class="prize-picker"><div class="picker-head"><strong>РЕАЛЬНЫЕ СКИНЫ CS2</strong><span id="prizeCount">Загрузка рынка…</span></div><div class="picker-filters"><input id="prizeSearch" type="search" placeholder="Поиск по названию…" aria-label="Поиск приза по названию"><select id="priceSort" aria-label="Сортировка по цене"><option value="asc">Сначала дешёвые</option><option value="desc">Сначала дорогие</option></select><input id="priceMin" type="number" min="0" step="1" inputmode="decimal" placeholder="Цена от ₽" aria-label="Минимальная цена"><input id="priceMax" type="number" min="0" step="1" inputmode="decimal" placeholder="Цена до ₽" aria-label="Максимальная цена"></div><div class="prize-grid" id="prizeGrid"><div class="picker-empty">Загружаем призы…</div></div></section>
+<section class="inventory-picker"><div class="picker-head"><strong>ТВОЙ ИНВЕНТАРЬ</strong><span id="inventoryCount">Загрузка…</span></div><div class="inventory-grid" id="inventoryGrid"><div class="picker-empty">Загружаем твои скины…</div></div><select id="sourceSelect" hidden disabled><option value="">Без скина</option></select><small style="color:var(--muted)">Выбери скин для ставки или используй баланс. Выбранный скин списывается при попытке.</small></section><section class="prize-picker"><div class="picker-head"><strong>РЕАЛЬНЫЕ СКИНЫ CS2</strong><span id="prizeCount">Загрузка рынка…</span></div><div class="picker-filters"><input id="prizeSearch" type="search" placeholder="Поиск по названию…" aria-label="Поиск приза по названию"><select id="priceSort" aria-label="Сортировка по цене"><option value="desc" selected>Сначала дорогие</option><option value="asc">Сначала дешёвые</option></select><input id="priceMin" type="number" min="0" step="1" inputmode="decimal" placeholder="Цена от ₽" aria-label="Минимальная цена"><input id="priceMax" type="number" min="0" step="1" inputmode="decimal" placeholder="Цена до ₽" value="1000000" aria-label="Максимальная цена"></div><div class="prize-grid" id="prizeGrid"><div class="picker-empty">Загружаем призы…</div></div></section>
 <div class="chance" id="chance">Выбери предметы</div><div class="result" id="result" role="status" aria-live="polite"></div>
 <p class="note">Тестовая механика FALCON CASE. Стоимость берётся из актуального рынка SkinsFlow (USD пересчитывается в RUB по текущему курсу). Шанс рассчитывает сервер: 80% × стоимость ставки / стоимость цели, максимум 75%. При неудаче входной предмет и добавленная сумма списываются. Реальные платежи и вывод скинов не подключены.</p><div class="empty" id="empty" hidden></div></section></main>
 <script>
@@ -62,7 +62,7 @@ function animateServerOutcome(result,chance,mode){
   });
  });
 }
-function render(){
+function skinFallback(name){const n=String(name||"").toLowerCase();if(/knife|нож|bayonet|karambit|daggers/.test(n))return "🔪";if(/gloves|перчат/.test(n))return "🧤";if(/sticker|наклейк/.test(n))return "🎯";if(/case|кейс/.test(n))return "📦";return "🔫"}\nfunction render(){
  const s=source(),t=target(),extra=stake(),total=(s?Number(s.item.market_price_kopecks):0)+extra;
  $("balance").textContent=money(catalog.balance_kopecks);
  const availableBalance=catalog.balance_kopecks/100,slider=$("balanceInput");
@@ -101,7 +101,7 @@ function renderInventory(){
  if(!catalog.inventory.length){const e=document.createElement("div");e.className="picker-empty";e.textContent="Других скинов пока нет. Для апгрейда можно использовать баланс от 10 ₽.";grid.append(e);return}
  for(const row of catalog.inventory){
   const card=document.createElement("button");card.type="button";card.className="inventory-card"+(String(row.id)===$("sourceSelect").value?" selected":"");card.setAttribute("aria-pressed",String(String(row.id)===$("sourceSelect").value));
-  if(row.item.image_url){const img=document.createElement("img");img.src=row.item.image_url;img.alt="";img.loading="lazy";img.onerror=()=>{const p=document.createElement("div");p.className="prize-placeholder";p.textContent="🎁";img.replaceWith(p)};card.append(img)}else{const p=document.createElement("div");p.className="prize-placeholder";p.textContent="🎁";card.append(p)}
+  if(row.item.image_url){const img=document.createElement("img");img.src=row.item.image_url;img.alt="";img.loading="lazy";img.onerror=()=>{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(row.item.name);img.replaceWith(p)};card.append(img)}else{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(row.item.name);card.append(p)}
   const name=document.createElement("b");name.textContent=row.item.name;const price=document.createElement("small");price.textContent=rubles(row.item.market_price_kopecks);card.append(name,price);
   card.onclick=()=>{$("sourceSelect").value=String(row.id);renderInventory();render()};
   grid.append(card);
@@ -111,7 +111,7 @@ function renderTargets(){
  const query=$("prizeSearch").value.trim().toLocaleLowerCase("ru"),min=$("priceMin").value===""?0:Number($("priceMin").value)*100,max=$("priceMax").value===""?Infinity:Number($("priceMax").value)*100,sort=$("priceSort").value;
  const rows=catalog.items.filter(x=>x.name.toLocaleLowerCase("ru").includes(query)&&Number(x.market_price_kopecks)>=min&&Number(x.market_price_kopecks)<=max).sort((a,b)=>sort==="asc"?Number(a.market_price_kopecks)-Number(b.market_price_kopecks):Number(b.market_price_kopecks)-Number(a.market_price_kopecks));
  $("prizeCount").textContent=rows.length+" из "+catalog.items.length+" · SkinsFlow";const grid=$("prizeGrid");grid.replaceChildren();if(!rows.length){const e=document.createElement("div");e.className="picker-empty";e.textContent="По этим фильтрам призы не найдены";grid.append(e);return}
- for(const item of rows){const card=document.createElement("button");card.type="button";card.className="prize-card"+(String(item.id)===selectedTargetId?" selected":"");card.setAttribute("aria-pressed",String(String(item.id)===selectedTargetId));if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt="";img.loading="lazy";img.onerror=()=>{const p=document.createElement("div");p.className="prize-placeholder";p.textContent="💎";img.replaceWith(p)};card.append(img)}else{const p=document.createElement("div");p.className="prize-placeholder";p.textContent="💎";card.append(p)}const name=document.createElement("b");name.textContent=item.name;const price=document.createElement("small");price.textContent=rubles(item.market_price_kopecks);card.append(name,price);card.onclick=()=>{selectedTargetId=String(item.id);renderTargets();render()};grid.append(card)}
+ for(const item of rows){const card=document.createElement("button");card.type="button";card.className="prize-card"+(String(item.id)===selectedTargetId?" selected":"");card.setAttribute("aria-pressed",String(String(item.id)===selectedTargetId));if(item.image_url){const img=document.createElement("img");img.src=item.image_url;img.alt="";img.loading="lazy";img.onerror=()=>{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(item.name);img.replaceWith(p)};card.append(img)}else{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(item.name);card.append(p)}const name=document.createElement("b");name.textContent=item.name;const price=document.createElement("small");price.textContent=rubles(item.market_price_kopecks);card.append(name,price);card.onclick=()=>{selectedTargetId=String(item.id);renderTargets();render()};grid.append(card)}
 }
 async function load(){
  $("run").disabled=true;$("sourceSelect").disabled=true;$("balanceInput").disabled=true;$("fromValue").textContent="Загрузка инвентаря…";
@@ -128,10 +128,10 @@ let marketFilterTimer=null,marketFilterRequest=0;
 async function refreshMarketFilters(){
  const request=++marketFilterRequest,params=new URLSearchParams({action:"catalog"});
  const q=$("prizeSearch").value.trim();
- const min=$("priceMin").value.trim(),max=$("priceMax").value.trim();
+ const min=$("priceMin").value.trim(),max=$("priceMax").value.trim()||"1000000";
  if(q.length>=3)params.set("name",q);
  if(min!=="")params.set("min_price",min);
- if(max!=="")params.set("max_price",max);
+ params.set("max_price",max);\n params.set("sort",$("priceSort").value);
  $("prizeCount").textContent="Ищем на маркете…";
  $("prizeGrid").innerHTML='<div class="picker-empty">Обновляем предложения SkinsFlow…</div>';
  try{
