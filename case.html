@@ -166,12 +166,12 @@ async function playOpeningRoulette(wins){
   const rarity=rarityClass(winner);if(rarity)lane.classList.add(rarity);
   return {lane,track,viewport,cell:track.children[winIndex]};
  });
- playSpinWhoosh(5.2);
- const sharedTickPlayback=lanes.length?animateWheelTicks(lanes[0].track,lanes[0].viewport,5200):Promise.resolve();
+ let sharedTickPlayback=Promise.resolve(),whooshStarted=false;
  await Promise.all(lanes.map(async({track,viewport,cell})=>{
   const trackRect=track.getBoundingClientRect(),cellRect=cell.getBoundingClientRect();const cellCenter=cellRect.left-trackRect.left+cellRect.width/2;const target=viewport.clientWidth/2-cellCenter;
   track.style.transition='none';track.style.transform='translate3d(0,0,0)';void track.offsetWidth;
   await sleep(80);track.style.transition='transform 5.2s cubic-bezier(.08,.78,.12,1)';track.style.transform='translate3d('+target+'px,0,0)';
+  if(!whooshStarted){whooshStarted=true;playSpinWhoosh(5.2);sharedTickPlayback=animateWheelTicks(track,viewport,5200);}
   await sleep(5350);cell.classList.add('winner');
  }));
  await sharedTickPlayback;
