@@ -83,7 +83,7 @@ module.exports=async function(req,res){
    const missingNames=[...new Set(marketRows.map(x=>String(x.name||x.market_hash_name||"").trim()).filter(Boolean))]
     .filter(name=>!knownNames.has(name.toLowerCase())).slice(0,100);
    if(missingNames.length){
-    const searchQuery=new URLSearchParams({game:"cs2"});
+    const searchQuery=new URLSearchParams({game:"cs2",limit:"100"});
     for(const name of missingNames)searchQuery.append("names[]",name);
     const offersResult=await skinsflow("/market/search?"+searchQuery.toString());
     const cheapestByName=new Map();
