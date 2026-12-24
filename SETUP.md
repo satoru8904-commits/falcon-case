@@ -17,7 +17,8 @@ Set these for the Vercel project (Production and Preview):
 Steam OpenID sign-in is implemented in /api/auth/steam and /api/auth/steam/callback. It verifies the response with Steam and stores the SteamID in profiles. Steam does not provide a user's email address through OpenID; email verification must be an optional separate step if needed.
 
 ## Current limits
-- Case opening, deposits, withdrawals and Upgrade are not live yet.
-- No real funds or skins are transferred.
+- Upgrade now has a server-side test flow: it can use an inventory item, balance only, or both. Each attempt is recorded transactionally; failed attempts consume the selected stake.
+- Case opening, deposits and Steam withdrawals are not live yet.
+- No real funds or Steam skins are transferred.
 - Wallet changes and item awards must be implemented as server-side transactional functions before enabling paid features.
 - Do not expose service-role credentials to the browser.
