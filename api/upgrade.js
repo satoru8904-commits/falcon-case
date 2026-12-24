@@ -20,10 +20,19 @@ async function steamImage(name){
   steamImageCache.set(key,image);return image;
  }catch(error){console.warn("Steam market image lookup failed for",key,error&&error.message);steamImageCache.set(key,null);return null;}
 }
-async function enrichSteamImages(rows){
- const missing=rows.filter(row=>!row.image_url);
- let cursor=0;
- await Promise.all(Array.from({length:4},async()=>{while(cursor<missing.length){const row=missing[cursor++];row.image_url=await steamImage(row.name);}}));
+async function lookupImages(req,res){
+ if(req.method!=="POST")return json(res,405,{error:"Method not allowed"});
+ const session=readSession(req);if(!session)return json(res,401,{error:"Steam sign-in required"});
+ const ids=[...new Set((req.body&&Array.isArray(req.body.ids)?req.body.ids:[]).map(Number).filter(Number.isSafeInteger))].slice(0,12);
+ if(!ids.length)return json(res,200,{images:[]});
+ const rows=await db("items?id=in.("+ids.join(",")+")&skinsflow_game=eq.cs2&active=eq.true&select=id,name,image_url");
+ const missing=(rows||[]).filter(x=>!x.image_url);
+ const images=await Promise.all(missing.map(async row=>{
+  const image=await steamImage(row.name);
+  if(image)await db("items?id=eq."+encodeURIComponent(row.id),{method:"PATCH",body:JSON.stringify({image_url:image}),headers:{Prefer:"return=minimal"}});
+  return {id:row.id,image_url:image};
+ }));
+ return json(res,200,{images});
 }
 async function usdRubRate(){
  const response=await fetch("https://open.er-api.com/v6/latest/USD");
@@ -76,7 +85,6 @@ async function catalog(req,res){
   .filter(x=>Number(x.price_usd)*rate>=minRub&&(maxRub===Infinity||Number(x.price_usd)*rate<=maxRub))
   .map(x=>({skinsflow_game:"cs2",skinsflow_item_id:Number(x.item_id),skinsflow_price_usd:Number(x.price_usd),skinsflow_synced_at:new Date().toISOString(),name:String(x.name).slice(0,200),image_url:(typeof x.image_url==="string"&&x.image_url.startsWith("https://")?x.image_url:(typeof x.image==="string"&&x.image.startsWith("https://")?x.image:(typeof x.icon_url==="string"&&x.icon_url.startsWith("https://")?x.icon_url:(typeof x.icon==="string"&&x.icon.startsWith("https://")?x.icon:null)))),market_price_kopecks:Math.max(1,Math.round(Number(x.price_usd)*rate*100)),active:true}));
  if(!offers.length)return json(res,200,{balance_kopecks:Number(profile[0].balance_kopecks||0),items:[],inventory:inventory||[],market:{source:"SkinsFlow",mode:"live-market",game:"cs2",count:0,offers_synced:0,usd_rub_rate:rate,updated_at:new Date().toISOString()}});
- await enrichSteamImages(offers);
  await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(offers),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
  const itemIds=[...new Set(offers.map(x=>x.skinsflow_item_id))];
  const items=itemIds.length?await db("items?skinsflow_game=eq.cs2&skinsflow_item_id=in.("+itemIds.join(",")+")&active=eq.true&select=id,name,image_url,market_price_kopecks,skinsflow_price_usd,skinsflow_item_id&order=market_price_kopecks.asc"):[];
@@ -99,6 +107,7 @@ module.exports=async function(req,res){
  const action=(req.query&&req.query.action)||String(req.url||"").split("?")[0].split("/").filter(Boolean).pop();
  try{
   if(action==="catalog")return await catalog(req,res);
+  if(action==="images")return await lookupImages(req,res);
   if(action==="attempt")return await attempt(req,res);
   return json(res,404,{error:"Unknown upgrade action"});
  }catch(e){
