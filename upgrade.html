@@ -15,7 +15,7 @@
 <div class="chance" id="chance">Выбери предметы</div><div class="result" id="result" role="status" aria-live="polite"></div>
 <p class="note">Тестовая механика FALCON CASE. Стоимость берётся из актуального рынка SkinsFlow (USD пересчитывается в RUB по текущему курсу). Шанс рассчитывает сервер: 80% × стоимость ставки / стоимость цели, максимум 75%. При неудаче входной предмет и добавленная сумма списываются. Реальные платежи и вывод скинов не подключены.</p><div class="empty" id="empty" hidden></div></section></main>
 <script>
-const $=id=>document.getElementById(id);let catalog={balance_kopecks:0,items:[],inventory:[],market:null},busy=false,selectedTargetId="",spinMode="slow";
+const $=id=>document.getElementById(id);let catalog={balance_kopecks:0,items:[],inventory:[],market:null},busy=false,selectedTargetId="",spinMode="slow";\nconst imageLookupStarted=new Set();\nasync function loadMissingImages(){\n const missing=catalog.items.filter(x=>!x.image_url&&!imageLookupStarted.has(String(x.id)));\n for(const item of missing)imageLookupStarted.add(String(item.id));\n for(let i=0;i<missing.length;i+=12){\n  const batch=missing.slice(i,i+12);\n  try{\n   const response=await fetch("/api/upgrade?action=images",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:batch.map(x=>x.id)})});\n   if(!response.ok)continue;\n   const data=await response.json();\n   for(const found of data.images||[]){if(found.image_url){const item=catalog.items.find(x=>String(x.id)===String(found.id));if(item)item.image_url=found.image_url;const inv=catalog.inventory.find(x=>String(x.item&&x.item.id)===String(found.id));if(inv)inv.item.image_url=found.image_url;}}\n   renderTargets();renderInventory();\n  }catch(error){console.warn("Upgrade image batch failed",error)}\n }\n}
 const money=k=>(Number(k||0)/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽";
 const rubles=k=>(Number(k||0)/100).toLocaleString("ru-RU",{maximumFractionDigits:2})+" ₽";
 function source(){return catalog.inventory.find(x=>String(x.id)===$("sourceSelect").value)||null}
@@ -120,7 +120,7 @@ async function load(){
  fillSelect($("sourceSelect"),catalog.inventory);$("balanceInput").disabled=false;
  if(catalog.inventory.length)$("sourceSelect").value=String(catalog.inventory[0].id);else $("sourceSelect").value="";
  const s=source(),base=s?Number(s.item.market_price_kopecks):0,first=catalog.items.find(x=>Number(x.market_price_kopecks)>Math.max(1000,base+stake()));selectedTargetId=first?String(first.id):"";renderInventory();renderTargets();
- $("empty").hidden=!!catalog.inventory.length;if(!catalog.inventory.length)$("empty").textContent="В инвентаре пока нет доступных предметов. Сначала открой кейс.";render();
+ $("empty").hidden=!!catalog.inventory.length;if(!catalog.inventory.length)$("empty").textContent="В инвентаре пока нет доступных предметов. Сначала открой кейс.";render();void loadMissingImages();
  }catch(e){$("fromValue").textContent=e.message;setResult(e.message,true)}
 }
 $("sourceSelect").addEventListener("change",()=>{renderInventory();render()});
