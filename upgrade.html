@@ -62,7 +62,9 @@ function animateServerOutcome(result,chance,rollNumber,mode){
   const turns=fast?1.05:4.1;
   const duration=fast?1050:6200;
   const settleDuration=fast?125:430;
-  const overshoot=fast?1.35:0.42;
+  // A winning roll lands cleanly on its exact sector: no bounce or overshoot.
+  // A losing roll may make a tiny visual overrun, then return to the exact result.
+  const overshoot=result==="success"?0:(fast?0.18:0.08);
   const easing=fast
    ?"cubic-bezier(.32,.02,.72,.28)"
    :"cubic-bezier(.08,.68,.12,1)";
@@ -81,6 +83,7 @@ function animateServerOutcome(result,chance,rollNumber,mode){
   };
   const onEnd=e=>{
    if(e.propertyName!=="transform"||done)return;
+   if(phase==="spin"&&overshoot===0){finish();return;}
    if(phase==="spin"){
     phase="settle";
     disc.style.transition="transform "+settleDuration+"ms "+settleEasing;
