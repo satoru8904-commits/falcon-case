@@ -1,6 +1,6 @@
 const crypto=require("crypto");
-const {env,readSession,db,json}=require("../_lib");
-const {skinsflow}=require("./_client");
+const {env,readSession,db,json}=require("../../lib/api");
+const {skinsflow}=require("../../lib/skinsflow");
 module.exports.config={api:{bodyParser:false}};
 
 function readRawBody(req){return new Promise((resolve,reject)=>{const chunks=[];let size=0;req.on("data",chunk=>{size+=chunk.length;if(size>1024*1024){reject(new Error("Payload too large"));req.destroy();return;}chunks.push(chunk)});req.on("end",()=>resolve(Buffer.concat(chunks)));req.on("error",reject)});}
