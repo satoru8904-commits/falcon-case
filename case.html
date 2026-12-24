@@ -41,9 +41,17 @@ async function loadRealPrizePool(){
   const response=await fetch('/api/cases/open?caseKey='+encodeURIComponent(key),{credentials:'same-origin',cache:'no-store'});
   if(!response.ok)throw new Error('Не удалось загрузить реальные призы');
   const data=await response.json();
-  const prizes=(data.prizes||[]).map(p=>({name:p.name,image_url:p.image_url,value:Number(p.market_price_kopecks||0)/100,market_price_kopecks:Number(p.market_price_kopecks||0),chance:Number(p.chance),item_id:p.item_id}));
+  let prizes=(data.prizes||[]).map(p=>({name:p.name,image_url:p.image_url,value:Number(p.market_price_kopecks||0)/100,market_price_kopecks:Number(p.market_price_kopecks||0),chance:Number(p.chance),item_id:p.item_id}));
   if(!prizes.length)throw new Error('Для этого кейса пока нет призов');
   realPrizePools[key]=prizes;renderPrizePool();
+  if(isAuthenticated&&prizes.some(p=>!p.image_url)){
+   const missing=prizes.filter(p=>!p.image_url).map(p=>p.item_id);
+   const ir=await fetch('/api/upgrade?action=images',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:missing})});
+   if(ir.ok){
+    const refreshed=await fetch('/api/cases/open?caseKey='+encodeURIComponent(key),{credentials:'same-origin',cache:'no-store'});
+    if(refreshed.ok){const rd=await refreshed.json();prizes=(rd.prizes||[]).map(p=>({name:p.name,image_url:p.image_url,value:Number(p.market_price_kopecks||0)/100,market_price_kopecks:Number(p.market_price_kopecks||0),chance:Number(p.chance),item_id:p.item_id}));realPrizePools[key]=prizes;renderPrizePool();}
+   }
+  }
  }catch(error){console.warn('Real case prize pool:',error);document.getElementById('prizeGrid').textContent='Не удалось загрузить содержимое кейса';}
 }
 function activePrizePool(){return realPrizePools[key]||prizePools[key]||prizePools.start}
@@ -98,7 +106,8 @@ document.getElementById('open').addEventListener('click',async()=>{
   for(const prize of winningDrops){
    const d=document.createElement('div');d.className='drop';
    const value=(prize.market_price_kopecks/100).toLocaleString('ru-RU');
-   d.innerHTML='<div class="item">🎁</div><b></b><small>'+value+' ₽ · шанс '+Number(prize.drop_chance).toLocaleString('ru-RU')+'%</small><button class="sell-prize" data-id="'+prize.inventory_id+'">ПРОДАТЬ ЗА '+value+' ₽</button>';
+   const resultImage=prize.image_url?'<img class="prize-image" src="'+prize.image_url+'" alt="">':'<div class="item">◇</div>';
+   d.innerHTML=resultImage+'<b></b><small>'+value+' ₽</small><button class="sell-prize" data-id="'+prize.inventory_id+'">ПРОДАТЬ ЗА '+value+' ₽</button>';
    d.querySelector('b').textContent=prize.item_name;
    d.querySelector('.sell-prize').addEventListener('click',async ev=>{
     const sell=ev.currentTarget;sell.disabled=true;sell.textContent='ПРОДАЁМ...';
