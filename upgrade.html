@@ -50,12 +50,12 @@ function animateServerOutcome(result,chance,rollNumber,mode){
   const disc=$("wheelDisc"),wheel=$("chanceWheel");
   wheel.classList.remove("spinning");disc.style.animation="none";disc.style.transition="none";
   disc.style.transform="rotate("+wheelRotation+"deg)";void disc.offsetWidth;
-  // The server result is authoritative, but 0.036-degree roll sectors are too
-  // thin to see. Stop at the CENTER of the matching outcome zone so the pointer
-  // clearly lands in green for WIN and red for LOSE, even near the chance boundary.
-  const chancePercent=Math.max(0,Math.min(75,Number(chance)||0));
-  const winArc=chancePercent*3.6;
-  const desired=result==="success" ? winArc/2 : winArc+(360-winArc)/2;
+  // Map the exact server roll (1..10000) to its own 0.036-degree wheel sector.
+  // With a 10% chance, rolls 1..1000 are green; 1001+ are red.
+  // Therefore roll 1002 must stop just 0.072 degrees beyond the green boundary,
+  // not in the middle of the whole red zone. The server result remains authoritative.
+  const roll=Math.max(1,Math.min(10000,Math.trunc(Number(rollNumber)||1)));
+  const desired=(roll-0.5)*360/10000;
   const target=((360-desired)%360+360)%360;
   const current=((wheelRotation%360)+360)%360;
   const alignment=(target-current+360)%360;
@@ -67,7 +67,7 @@ function animateServerOutcome(result,chance,rollNumber,mode){
   const settleDuration=fast?125:430;
   // A winning roll lands cleanly on its exact sector: no bounce or overshoot.
   // A losing roll may make a tiny visual overrun, then return to the exact result.
-  const overshoot=result==="success"?0:(fast?0.18:0.08);
+  const overshoot=0; // Never overshoot the server-selected number sector.
   const easing=fast
    ?"cubic-bezier(.32,.02,.72,.28)"
    :"cubic-bezier(.08,.68,.12,1)";
