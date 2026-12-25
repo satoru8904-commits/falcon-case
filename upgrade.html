@@ -67,20 +67,28 @@ let markerAngle=0,activeMarkerFrame=0,markerRunToken=0;
 function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
  return new Promise((resolve,reject)=>{
   const marker=$("wheelMarkerGroup"),wheel=$("chanceWheel");
-  const numericChance=Number(chance),roll=Number(rollNumber);
+  const numericChance=Number(chance);
   if(!marker||!wheel){reject(new Error("Элементы рулетки не найдены"));return;}
-  if(!Number.isFinite(numericChance)||numericChance<=0||numericChance>75||!Number.isInteger(roll)||roll<1||roll>10000||(result!=="success"&&result!=="failed")){reject(new Error("Некорректный результат рулетки от сервера"));return;}
-  const g=wheelGeometry(numericChance,serverWheel),winningRolls=Math.max(0,Math.min(10000,Math.round(numericChance*100)));
-  const serverWin=roll<=winningRolls;
-  if(serverWin!==(result==="success")){reject(new Error("Серверное число и результат не совпали. Не повторяй ставку."));return;}
-  if(g.span!==winningRolls||!Number.isFinite(g.rollAngle)){reject(new Error("Сервер не передал точный угол остановки рулетки."));return;}
-  paintWheel(numericChance,serverWheel);
-  const start=((markerAngle%360)+360)%360,target=((g.rollAngle%360)+360)%360;
-  const delta=(target-start+360)%360,fast=mode==="fast",turns=fast?2:6;
-  const finish=start+turns*360+delta,duration=fast?2200:6000,began=performance.now(),token=++markerRunToken;
+  if(!Number.isFinite(numericChance)||numericChance<=0||numericChance>75||(result!=="success"&&result!=="failed")){
+   reject(new Error("Сервер вернул некорректный исход апгрейда"));return;
+  }
+  const pct=Math.max(0,Math.min(75,numericChance));
+  const greenSpan=Math.round(pct*100)*360/10000;
+  const greenStart=270-greenSpan/2;
+  const greenCenter=greenStart+greenSpan/2;
+  // The animation represents the committed server outcome, not the random
+  // roll number. WIN stops at the centre of green; LOSE at the centre of red.
+  const target=result==="success"?greenCenter:((greenCenter+180)%360);
+  const start=((markerAngle%360)+360)%360;
+  const delta=(target-start+360)%360;
+  const fast=mode==="fast",turns=fast?2:5;
+  const duration=fast?2200:5200;
+  const finish=start+turns*360+delta;
+  const began=performance.now(),token=++markerRunToken;
   if(activeMarkerFrame)cancelAnimationFrame(activeMarkerFrame);
-  const place=angle=>marker.setAttribute("transform","rotate("+angle.toFixed(4)+" 150 150)");
-  $("wheelPercent").textContent=numericChance.toFixed(2)+"%";
+  const place=angle=>marker.setAttribute("transform","rotate("+angle.toFixed(3)+" 150 150)");
+  paintWheel(numericChance,serverWheel);
+  $("wheelPercent").textContent=pct.toFixed(2)+"%";
   $("wheelCaption").textContent="РУЛЕТКА КРУТИТСЯ";
   place(start);
   const tick=now=>{
@@ -92,8 +100,8 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
    activeMarkerFrame=0;
    markerAngle=((finish%360)+360)%360;
    place(markerAngle);
-   $("wheelPercent").textContent=String(roll).padStart(4,"0");
-   $("wheelCaption").textContent=serverWin?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";
+   $("wheelPercent").textContent=pct.toFixed(2)+"%";
+   $("wheelCaption").textContent=result==="success"?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";
    resolve();
   };
   activeMarkerFrame=requestAnimationFrame(tick);
