@@ -44,13 +44,23 @@ function source(){return catalog.inventory.find(x=>String(x.id)===$("sourceSelec
 function target(){return catalog.items.find(x=>String(x.id)===selectedTargetId)||null}
 function stake(){const n=Number($("balanceInput").value||0);return Number.isFinite(n)&&n>=0?Math.round(n*100):0}
 function setResult(t,error=false){$("result").textContent=t;$("result").className="result show"+(error?" error":"")}
-function paintWheel(chance){
+function wheelGeometry(chance){
  const pct=Math.max(0,Math.min(75,Number(chance)||0));
- const angle=Math.max(0,Math.min(270,pct*3.6));
+ const span=Math.round(pct*100); // SQL threshold: roll <= round(chance * 100)
+ const angle=span*360/10000;
  const start=270-angle/2;
- const gradient="conic-gradient(from "+start+"deg,#54f58b 0deg "+angle+"deg,#a83f49 "+angle+"deg 360deg)";
- $("wheelDisc").style.background=gradient;
- $("wheelDisc").style.backgroundImage=gradient;
+ return {span,angle,start,end:start+angle};
+}
+function rollToWheelAngle(roll,geometry){
+ // SQL rolls are integers 1..10000. Use the centre of that exact 1/10000 slice.
+ return geometry.start+(Number(roll)-0.5)*360/10000;
+}
+function paintWheel(chance){
+ const g=wheelGeometry(chance);
+ const gradient="conic-gradient(from "+g.start+"deg,#54f58b 0deg "+g.angle+"deg,#a83f49 "+g.angle+"deg 360deg)";
+ const disc=$("wheelDisc");
+ disc.style.background="none";
+ disc.style.backgroundImage=gradient;
 }
 let markerAngle=0,activeMarkerFrame=0,markerRunToken=0;
 function animateServerOutcome(result,chance,rollNumber,mode){
@@ -68,10 +78,11 @@ function animateServerOutcome(result,chance,rollNumber,mode){
   if(serverWin!==(result==="success")){
    reject(new Error("Серверное число и результат не совпали. Не повторяй ставку — обнови инвентарь."));return;
   }
-  const winAngle=winningRolls*3.6,winStart=270-winAngle/2;
+  const geometry=wheelGeometry(numericChance);
+  if(geometry.span!==winningRolls)throw new Error("Порог шанса не совпал с серверным расчётом");
   paintWheel(numericChance);
   disc.style.transform="none";
-  const target=winStart+(roll-0.5)*360/10000;
+  const target=rollToWheelAngle(roll,geometry);
   const startAngle=markerAngle;
   const delta=(target-(((startAngle%360)+360)%360)+360)%360;
   const fast=mode==="fast",turns=fast?2:6,duration=fast?2200:6000;
