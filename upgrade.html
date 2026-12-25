@@ -46,10 +46,26 @@ function stake(){const n=Number($("balanceInput").value||0);return Number.isFini
 function setResult(t,error=false){$("result").textContent=t;$("result").className="result show"+(error?" error":"")}
 let wheelRotation=0;
 function animateServerOutcome(result,chance,rollNumber,mode){
- return new Promise(resolve=>{
+ return new Promise((resolve,reject)=>{
   const disc=$("wheelDisc"),wheel=$("chanceWheel");
-  // Capture the live angle of the pre-result spinner before removing its CSS animation.
-  // This prevents a visible jump when the server response arrives.
+  const numericChance=Number(chance),roll=Number(rollNumber);
+  if(!Number.isFinite(numericChance)||numericChance<=0||numericChance>75||
+     !Number.isInteger(roll)||roll<1||roll>10000||
+     (result!=="success"&&result!=="failed")){
+   reject(new Error("Некорректный результат рулетки от сервера"));return;
+  }
+  // Match the database rule exactly: success iff roll <= round(chance * 100).
+  const winningRolls=Math.max(0,Math.min(10000,Math.round(numericChance*100)));
+  const serverSaysWin=roll<=winningRolls;
+  if(serverSaysWin!==(result==="success")){
+   reject(new Error("Результат сервера и номер сектора не совпали. Попытка остановлена для проверки."));return;
+  }
+  // One roll point is exactly 0.036 degrees. Keep the visible green arc
+  // identical to the integer threshold used by the SQL RPC.
+  const winAngle=winningRolls*360/10000;
+  wheel.style.setProperty("--win-angle",winAngle+"deg");
+  disc.style.setProperty("--win-angle",winAngle+"deg");
+
   let startAngle=wheelRotation;
   const transform=getComputedStyle(disc).transform;
   if(transform&&transform!=="none"){
@@ -67,34 +83,26 @@ function animateServerOutcome(result,chance,rollNumber,mode){
   disc.style.transform="rotate("+startAngle+"deg)";
   void disc.offsetWidth;
 
-  // Every number occupies one 0.036-degree sector. The pointer must stop
-  // at the exact center of the server's roll sector, not merely inside WIN/LOSE.
-  const roll=Math.max(1,Math.min(10000,Math.trunc(Number(rollNumber)||1)));
+  // Place the center of the exact server roll sector under the fixed pointer.
   const desired=(roll-0.5)*360/10000;
-  const target=((360-desired)%360+360)%360;
-  const alignment=(target-startAngle%360+360)%360;
-  const fast=mode==="fast";
-  const turns=fast?1.35:5.2;
-  const duration=fast?1450:5900;
+  const pointerAngle=((360-desired)%360+360)%360;
+  const alignment=(pointerAngle-startAngle%360+360)%360;
+  const fast=mode==="fast",turns=fast?1.35:5.2,duration=fast?1450:5900;
   const finalAngle=startAngle+turns*360+alignment;
   const startedAt=performance.now();
-
-  $("wheelPercent").textContent=Number(chance).toFixed(2)+"%";
+  $("wheelPercent").textContent=numericChance.toFixed(2)+"%";
   $("wheelCaption").textContent="";
 
   const frame=now=>{
    const progress=Math.min(1,Math.max(0,(now-startedAt)/duration));
-   // Quintic ease-out: smooth acceleration into the spin and a long, natural brake.
    const eased=1-Math.pow(1-progress,5);
-   const angle=startAngle+(finalAngle-startAngle)*eased;
-   disc.style.transform="rotate("+angle+"deg)";
-   if(progress<1){
-    requestAnimationFrame(frame);
-   }else{
+   disc.style.transform="rotate("+(startAngle+(finalAngle-startAngle)*eased)+"deg)";
+   if(progress<1)requestAnimationFrame(frame);
+   else{
     wheelRotation=((finalAngle%360)+360)%360;
     disc.style.transform="rotate("+wheelRotation+"deg)";
-    $("wheelPercent").textContent=Number(chance).toFixed(2)+"%";
-    $("wheelCaption").textContent=result==="success"?"WIN":"LOSE";
+    $("wheelPercent").textContent=numericChance.toFixed(2)+"%";
+    $("wheelCaption").textContent=serverSaysWin?"WIN":"LOSE";
     resolve();
    }
   };
