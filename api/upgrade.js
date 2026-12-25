@@ -183,7 +183,10 @@ async function attempt(req,res){
   // cannot animate it. The returned ID is transactionally authoritative.
   awardedInventory={id:awardedId,item_id:Number(upgrade.target_item_id)};
  }
- return json(res,200,{upgrade,awarded_inventory:awardedInventory});
+ const chance=Number(upgrade.chance),roll=Number(upgrade.roll_number),winningRolls=Math.round(chance*100);
+ const winSpan=winningRolls*360/10000,winStart=270-winSpan/2;
+ const wheel={winning_rolls:winningRolls,win_start_deg:winStart,win_span_deg:winSpan,roll_angle_deg:winStart+(roll-0.5)*360/10000};
+ return json(res,200,{upgrade,awarded_inventory:awardedInventory,wheel});
 }
 module.exports=async function(req,res){
  const action=(req.query&&req.query.action)||String(req.url||"").split("?")[0].split("/").filter(Boolean).pop();
