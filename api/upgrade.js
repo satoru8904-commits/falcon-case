@@ -172,7 +172,16 @@ async function attempt(req,res){
  if(!Number.isSafeInteger(currentBalance)||balanceKopecks>currentBalance)return json(res,409,{error:"Недостаточно средств на балансе. Обнови баланс и попробуй снова.",balance_kopecks:Number.isSafeInteger(currentBalance)?currentBalance:0});
  const rows=await db("rpc/falcon_upgrade_attempt",{method:"POST",body:JSON.stringify({p_steam_id:session.steamId,p_inventory_id:inventoryId,p_target_item_id:targetItemId,p_balance_kopecks:balanceKopecks,p_request_id:requestId})});
  if(!rows||!rows[0])return json(res,500,{error:"Upgrade result unavailable"});
- return json(res,200,{upgrade:rows[0]});
+ const upgrade=rows[0];
+ let awardedInventory=null;
+ if(upgrade.result==="success"){
+  const awardedId=Number(upgrade.awarded_inventory_id);
+  if(!Number.isSafeInteger(awardedId)||awardedId<1)return json(res,502,{error:"Победа рассчитана, но сервер не вернул ID выданного предмета. Не повторяй ставку; обнови инвентарь."});
+  const awardedRows=await db("inventory?id=eq."+awardedId+"&steam_id=eq."+encodeURIComponent(session.steamId)+"&source=eq.upgrade&select=id,item_id,status,created_at,item:items!inner(id,name,image_url,market_price_kopecks,skinsflow_game)&limit=1");
+  if(!awardedRows||!awardedRows[0]||Number(awardedRows[0].item_id)!==Number(upgrade.target_item_id))return json(res,502,{error:"Победа рассчитана, но подтверждение предмета в инвентаре задерживается. Не повторяй ставку; обнови инвентарь."});
+  awardedInventory=awardedRows[0];
+ }
+ return json(res,200,{upgrade,awarded_inventory:awardedInventory});
 }
 module.exports=async function(req,res){
  const action=(req.query&&req.query.action)||String(req.url||"").split("?")[0].split("/").filter(Boolean).pop();
