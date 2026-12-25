@@ -102,6 +102,10 @@ function render(){
  const selectedSource=source(),selectedTarget=target();
  const sourceValue=selectedSource?Number(selectedSource.item.market_price_kopecks):0;
  const targetValue=selectedTarget?Number(selectedTarget.market_price_kopecks):0;
+ // Balance-only upgrades must meet the server's 10 RUB minimum.
+ const sliderMin=(!selectedSource&&availableBalance>=10)?10:0;
+ slider.min=String(sliderMin);
+ if(Number(slider.value||0)<sliderMin)slider.value=sliderMin.toFixed(2);
  // 75% cap is reached when total stake is 93.75% of target value.
  const amountForMaxChance=targetValue>0?Math.max(0,Math.ceil(targetValue*0.9375-sourceValue)/100):availableBalance;
  const sliderMax=Math.min(availableBalance,amountForMaxChance);
