@@ -234,12 +234,8 @@ document.getElementById('open').addEventListener('click',async()=>{
   const response=await fetch('/api/cases/open',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({caseKey:key,amount})});
   const payload=await response.json();if(!response.ok){if(response.status===402){const need=(payload.required_kopecks/100).toLocaleString('ru-RU'),have=(payload.balance_kopecks/100).toLocaleString('ru-RU');balanceMessage.textContent='Недостаточно средств на балансе. Нужно '+need+' ₽, доступно '+have+' ₽.';balanceMessage.classList.add('show');btn.disabled=false;busy=false;update();return;}throw new Error(payload.error||'Не удалось открыть кейс');}
   const winningDrops=payload.drops||[];
-  if(key==='elite')playEliteMeows();
-  else if(key==='start')playStartJingle();
-  else if(key==='pro')playProMeme();
-  else if(key==='vip')playVipFanfare();
+  // One shared FALCON theme and roulette soundscape per opening; avoid stacking legacy tier jingles.
   await playOpeningRoulette(winningDrops);
-  if(key==='elite')playEliteFinalAaa();
   const drops=document.getElementById('drops');drops.innerHTML='';
   for(const prize of winningDrops){
    const d=document.createElement('div');d.className='drop';
