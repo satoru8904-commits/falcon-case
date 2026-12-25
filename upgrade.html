@@ -63,7 +63,7 @@ function paintWheel(chance,serverWheel){
  const s=pointAt(g.start),e=pointAt(g.start+g.angle),large=g.angle>180?1:0;
  path.setAttribute("d","M "+s.x+" "+s.y+" A 120 120 0 "+large+" 1 "+e.x+" "+e.y);
 }
-let markerAngle=0,activeMarkerFrame=0,markerRunToken=0;
+let markerAngle=0,activeMarkerAnimation=null,markerRunToken=0;
 function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
  return new Promise((resolve,reject)=>{
   const marker=$("wheelMarkerGroup"),wheel=$("chanceWheel");
@@ -74,23 +74,39 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
   const serverWin=roll<=winningRolls;
   if(serverWin!==(result==="success")){reject(new Error("Серверное число и результат не совпали. Не повторяй ставку."));return;}
   if(g.span!==winningRolls||!Number.isFinite(g.rollAngle)){reject(new Error("Сервер не передал точный угол остановки рулетки."));return;}
+  if(typeof marker.animate!=="function"){reject(new Error("Браузер не поддерживает анимацию рулетки. Обнови браузер."));return;}
   paintWheel(numericChance,serverWheel);
-  const target=g.rollAngle,start=markerAngle,delta=(target-(((start%360)+360)%360)+360)%360;
-  const fast=mode==="fast",turns=fast?2:6,duration=fast?2200:6000,finish=start+turns*360+delta,began=performance.now(),token=++markerRunToken;
-  if(activeMarkerFrame)cancelAnimationFrame(activeMarkerFrame);
-  const place=angle=>marker.setAttribute("transform","rotate("+angle.toFixed(4)+" 150 150)");
-  $("wheelPercent").textContent=numericChance.toFixed(2)+"%";$("wheelCaption").textContent="РУЛЕТКА КРУТИТСЯ";
-  place(start);
-  const tick=now=>{
+  const start=((markerAngle%360)+360)%360,target=((g.rollAngle%360)+360)%360;
+  const delta=(target-start+360)%360,fast=mode==="fast",turns=fast?2:6;
+  const finish=start+turns*360+delta,duration=fast?2200:6000,token=++markerRunToken;
+  if(activeMarkerAnimation){activeMarkerAnimation.cancel();activeMarkerAnimation=null;}
+  marker.style.transformBox="view-box";
+  marker.style.transformOrigin="150px 150px";
+  marker.style.transform="rotate("+start+"deg)";
+  // Commit the starting transform before creating each fresh animation.
+  void marker.getBoundingClientRect();
+  $("wheelPercent").textContent=numericChance.toFixed(2)+"%";
+  $("wheelCaption").textContent="РУЛЕТКА КРУТИТСЯ";
+  const animation=marker.animate(
+   [{transform:"rotate("+start+"deg)"},{transform:"rotate("+finish+"deg)"}],
+   {duration,easing:"cubic-bezier(.12,.72,.08,1)",fill:"forwards"}
+  );
+  activeMarkerAnimation=animation;
+  animation.finished.then(()=>{
    if(token!==markerRunToken)return;
-   const p=Math.min(1,Math.max(0,(now-began)/duration)),eased=1-Math.pow(1-p,4);
-   place(start+(finish-start)*eased);
-   if(p<1){activeMarkerFrame=requestAnimationFrame(tick);return;}
-   activeMarkerFrame=0;markerAngle=((finish%360)+360)%360;place(markerAngle);
-   $("wheelPercent").textContent=String(roll).padStart(4,"0");$("wheelCaption").textContent=serverWin?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";
+   markerAngle=((finish%360)+360)%360;
+   marker.setAttribute("transform","rotate("+markerAngle.toFixed(4)+" 150 150)");
+   marker.style.transform="none";
+   animation.cancel();
+   if(activeMarkerAnimation===animation)activeMarkerAnimation=null;
+   $("wheelPercent").textContent=String(roll).padStart(4,"0");
+   $("wheelCaption").textContent=serverWin?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";
    resolve();
-  };
-  activeMarkerFrame=requestAnimationFrame(tick);
+  }).catch(error=>{
+   if(token!==markerRunToken)return;
+   if(activeMarkerAnimation===animation)activeMarkerAnimation=null;
+   reject(error instanceof Error?error:new Error("Анимация рулетки прервана"));
+  });
  });
 }
 function skinFallback(){return "◇"}
