@@ -66,7 +66,7 @@ async function syncSteamHeader(){
  const generation=++steamSyncGeneration;
  const login=document.querySelector('header .steam, header .account-link');if(!login)return;
  const previous={className:login.className,href:login.getAttribute('href'),html:login.innerHTML,ariaLabel:login.getAttribute('aria-label')};
- login.textContent='ПРОВЕРКА…';login.removeAttribute('href');login.style.pointerEvents='none';login.setAttribute('aria-busy','true');
+ // Keep the current header intact while the session request is pending. This also prevents overlapping pageshow/visibilitychange checks from snapshotting a temporary placeholder.
  let response=null;
  for(let attempt=0;attempt<3;attempt++){
   try{response=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(response.ok||response.status===401||response.status===404)break;}catch{}
