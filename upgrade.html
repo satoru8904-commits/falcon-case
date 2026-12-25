@@ -91,8 +91,16 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
   rotor.style.setProperty("--spin-from",from+"deg");
   rotor.style.setProperty("--spin-to",to+"deg");
   rotor.style.setProperty("--spin-duration",duration+"ms");
+  let settled=false,failSafe=null;
+  const cleanup=()=>{
+   if(failSafe!==null){clearTimeout(failSafe);failSafe=null;}
+   rotor.removeEventListener("animationend",onEnd);
+  };
   const finish=()=>{
-   if(token!==wheelAnimationToken)return;
+   if(settled)return;
+   settled=true;cleanup();
+   // A superseded run releases only its own resources; it must not move the newer wheel.
+   if(token!==wheelAnimationToken){resolve();return;}
    if(activeWheelAnimation){activeWheelAnimation.onfinish=null;activeWheelAnimation.oncancel=null;activeWheelAnimation=null;}
    rotor.classList.remove("is-spinning");
    rotor.style.transform="rotate("+(((to%360)+360)%360)+"deg)";
@@ -101,11 +109,12 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
    $("wheelCaption").textContent=result==="success"?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";
    resolve();
   };
-  const failSafe=setTimeout(finish,duration+350);
-  rotor.addEventListener("animationend",function onEnd(event){
+  function onEnd(event){
    if(event.target!==rotor||event.animationName!=="falcon-wheel-spin")return;
-   rotor.removeEventListener("animationend",onEnd);clearTimeout(failSafe);finish();
-  });
+   finish();
+  }
+  rotor.addEventListener("animationend",onEnd);
+  failSafe=setTimeout(finish,duration+350);
   rotor.classList.add("is-spinning");
  });
 }
