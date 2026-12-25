@@ -21,15 +21,16 @@
 .case-art.charging img{animation:caseCharge .85s ease-in-out infinite alternate;will-change:transform}.case-art.charging:before{animation:ringPulse 1s ease-in-out infinite}.case-art.burst img{animation:caseBurst .65s cubic-bezier(.2,.8,.2,1) both;will-change:transform}
 .results.show{animation:resultIn .55s ease both}.drop{border-color:#355b40;box-shadow:0 8px 28px #0005}.drop .sell-prize{margin-top:10px;border:1px solid #42674a;border-radius:7px;padding:8px 10px;background:#17281c;color:#baffc9;font-size:10px;font-weight:900}.drop .sell-prize:disabled{opacity:.7}
 @keyframes rouletteIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes caseFlash{0%{opacity:0}18%{opacity:.9}100%{opacity:0}}@keyframes caseCharge{from{transform:translate3d(0,0,0) scale(1) rotate(-2deg)}to{transform:translate3d(0,0,0) scale(1.09) rotate(2deg)}}@keyframes ringPulse{50%{transform:scale(1.14);opacity:.45}}@keyframes caseBurst{0%{transform:translate3d(0,0,0) scale(1)}35%{transform:translate3d(0,0,0) scale(1.3)}100%{transform:translate3d(0,0,0) scale(.92);opacity:.35}}@keyframes resultIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.case-art.charging img,.case-art.charging:before,.case-art.burst img,.open-flash.go,.results.show,.drop{animation:none!important}.roulette-shell.active{animation:none!important}}
 @media(max-width:520px){.roulette-shell{padding:9px}.roulette-window{height:112px}.roulette-cell{flex-basis:94px}.roulette-cell .ri{font-size:27px}}
 
 .sound-control{margin:18px auto 2px;max-width:390px;padding:12px 14px;border:1px solid #294331;border-radius:11px;background:#0c150f}
-.sound-control label{display:flex;justify-content:space-between;align-items:center;color:#cde8d3;font-size:12px;font-weight:800}
+.sound-row{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#cde8d3;font-size:12px;font-weight:800}.sound-toggle{padding:6px 10px;border:1px solid #54f58b;border-radius:7px;background:#15321f;color:#baffc9;font-size:10px;font-weight:900}.sound-toggle.muted{border-color:#536358;background:#172019;color:#a7b4aa}
 .sound-control input{width:100%;margin:12px 0 2px;accent-color:#54f58b;cursor:pointer}
 .sound-control small{display:block;color:#8fa597;font-size:10px;text-align:center}
 </style></head><body><header><div class="wrap nav"><a class="brand" href="./index.html">FALCON <span>CASE</span></a><a class="back" href="./index.html#cases">← ВСЕ КЕЙСЫ</a></div></header>
 <main class="wrap"><div class="head"><div class="eyebrow">FALCON CASE / DROP SYSTEM</div><h1 id="title">FALCON START</h1><p>Выбери, сколько кейсов открыть одновременно</p></div>
-<section class="auth-gate" id="authGate" hidden><h2>СНАЧАЛА ВОЙДИ ЧЕРЕЗ STEAM</h2><p>Открытие кейсов доступно только авторизованным пользователям. После входа вернёшься к этому кейсу.</p><a class="auth-btn" id="steamAuthLink" href="/api/auth/steam">◉ ВОЙТИ ЧЕРЕЗ STEAM</a><p id="authMessage" style="margin-top:14px;font-size:12px"></p><button class="open" id="previewRoulette" type="button" style="margin-top:12px;background:#182b1e;color:#baffc9;border:1px solid #42674a">ПОСМОТРЕТЬ АНИМАЦИЮ РУЛЕТКИ</button><p class="notice">Это только предпросмотр анимации — баланс не списывается и предмет не выдаётся.</p></section><section class="stage" id="caseStage"><div class="case-art" id="art"><img id="caseImage" src="" alt="Анимация кейса"><div class="open-flash" id="openFlash"></div></div><div class="roulette-shell" id="rouletteShell"><div class="roulette-title">FALCON DROP SYSTEM · РУЛЕТКА</div><div class="roulette-pointer"></div><div class="roulette-window" id="rouletteWindow"><div class="roulette-track" id="rouletteTrack"></div></div></div><div class="price" id="price">99 ₽</div><div class="choose">КОЛИЧЕСТВО КЕЙСОВ</div><div class="counts" id="counts"><button class="count active" data-count="1">1</button><button class="count" data-count="2">2</button><button class="count" data-count="3">3</button></div><div class="summary" id="summary">1 кейс · Итого: 99 ₽</div><div class="sound-control"><label for="soundVolume"><span>🔊 ГРОМКОСТЬ ЗВУКОВ</span><span id="soundVolumeValue">70%</span></label><input id="soundVolume" type="range" min="0" max="100" value="70" step="1"><small>Настройка сохраняется на этом устройстве</small></div><div class="feedback" id="balanceMessage" role="status" aria-live="polite"></div><button class="open" id="open">ОТКРЫТЬ 1 КЕЙС</button><p class="notice">Демонстрационный режим: реальные предметы, баланс и платежи пока не подключены.</p></section>
+<section class="auth-gate" id="authGate" hidden><h2>СНАЧАЛА ВОЙДИ ЧЕРЕЗ STEAM</h2><p>Открытие кейсов доступно только авторизованным пользователям. После входа вернёшься к этому кейсу.</p><a class="auth-btn" id="steamAuthLink" href="/api/auth/steam">◉ ВОЙТИ ЧЕРЕЗ STEAM</a><p id="authMessage" style="margin-top:14px;font-size:12px"></p><button class="open" id="previewRoulette" type="button" style="margin-top:12px;background:#182b1e;color:#baffc9;border:1px solid #42674a">ПОСМОТРЕТЬ АНИМАЦИЮ РУЛЕТКИ</button><p class="notice">Это только предпросмотр анимации — баланс не списывается и предмет не выдаётся.</p></section><section class="stage" id="caseStage"><div class="case-art" id="art"><img id="caseImage" src="" alt="Анимация кейса"><div class="open-flash" id="openFlash"></div></div><div class="roulette-shell" id="rouletteShell"><div class="roulette-title">FALCON DROP SYSTEM · РУЛЕТКА</div><div class="roulette-pointer"></div><div class="roulette-window" id="rouletteWindow"><div class="roulette-track" id="rouletteTrack"></div></div></div><div class="price" id="price">99 ₽</div><div class="choose">КОЛИЧЕСТВО КЕЙСОВ</div><div class="counts" id="counts"><button class="count active" data-count="1">1</button><button class="count" data-count="2">2</button><button class="count" data-count="3">3</button></div><div class="summary" id="summary">1 кейс · Итого: 99 ₽</div><div class="sound-control"><div class="sound-row"><label for="soundVolume">🔊 ГРОМКОСТЬ</label><button id="soundToggle" type="button" class="sound-toggle" aria-pressed="true">ЗВУК ВКЛ</button><span id="soundVolumeValue">70%</span></div><input id="soundVolume" type="range" min="0" max="100" value="70" step="1"><small>Оригинальная мелодия и эффекты · настройка сохраняется на устройстве</small></div><div class="feedback" id="balanceMessage" role="status" aria-live="polite"></div><button class="open" id="open">ОТКРЫТЬ 1 КЕЙС</button><p class="notice">Демонстрационный режим: реальные предметы, баланс и платежи пока не подключены.</p></section>
 <section class="prize-section" id="prizeSection"><h2>СОДЕРЖИМОЕ КЕЙСА И ШАНСЫ</h2><div class="prize-grid" id="prizeGrid"></div></section>
 <section class="results" id="results"><h2>РЕЗУЛЬТАТ ОТКРЫТИЯ</h2><div class="drops" id="drops"></div></section></main>
 <script>
@@ -69,21 +70,83 @@ function prizeIcon(name){const n=String(name||'').toLowerCase();if(n.includes('k
 function rarityClass(prize){const value=Number(prize.market_price_kopecks||0)/100;const ratio=value/Math.max(1,item.price);if(ratio>=10)return 'ultra';if(ratio>=4)return 'rare';if(ratio>=1.5)return 'epic';return '';}
 function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 
-/* Case sound effects: generated locally with Web Audio; no external audio files. */
-let caseAudio=null, soundMaster=0.7;
+/* Original FALCON case theme + restrained Web Audio sound design. */
+let caseAudio=null, soundMaster=.7, soundEnabled=true, lastMechanicalTick=0;
 const soundSlider=document.getElementById('soundVolume');
-try{soundMaster=Math.max(0,Math.min(1,Number(localStorage.getItem('falconCaseVolume')??0.7)));}catch{}
+const soundToggle=document.getElementById('soundToggle');
+try{
+ soundMaster=Math.max(0,Math.min(1,Number(localStorage.getItem('falconCaseVolume')??.7)));
+ soundEnabled=localStorage.getItem('falconCaseSoundEnabled')!=='false';
+}catch{}
 soundSlider.value=Math.round(soundMaster*100);
 document.getElementById('soundVolumeValue').textContent=Math.round(soundMaster*100)+'%';
-soundSlider.addEventListener('input',()=>{soundMaster=Number(soundSlider.value)/100;document.getElementById('soundVolumeValue').textContent=soundSlider.value+'%';try{localStorage.setItem('falconCaseVolume',String(soundMaster));}catch{}if(caseAudio?.master)caseAudio.master.gain.setTargetAtTime(soundMaster,caseAudio.ctx.currentTime,.025);});
+function syncSoundControl(){
+ soundToggle.textContent=soundEnabled?'ЗВУК ВКЛ':'ЗВУК ВЫКЛ';
+ soundToggle.setAttribute('aria-pressed',String(soundEnabled));
+ soundToggle.classList.toggle('muted',!soundEnabled);
+}
+syncSoundControl();
+soundSlider.addEventListener('input',()=>{
+ soundMaster=Number(soundSlider.value)/100;
+ document.getElementById('soundVolumeValue').textContent=soundSlider.value+'%';
+ try{localStorage.setItem('falconCaseVolume',String(soundMaster));}catch{}
+ if(caseAudio?.master)caseAudio.master.gain.setTargetAtTime(soundEnabled?soundMaster*.62:0,caseAudio.ctx.currentTime,.035);
+});
+soundToggle.addEventListener('click',()=>{
+ soundEnabled=!soundEnabled;syncSoundControl();
+ try{localStorage.setItem('falconCaseSoundEnabled',String(soundEnabled));}catch{}
+ if(soundEnabled)unlockCaseAudioFromGesture();
+ else if(caseAudio?.master)caseAudio.master.gain.setTargetAtTime(0,caseAudio.ctx.currentTime,.025);
+});
 function audioReady(){
+ if(!soundEnabled||soundMaster<=0)return null;
  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return null;
- if(!caseAudio){const ctx=new Ctx(),master=ctx.createGain();master.gain.value=soundMaster;master.connect(ctx.destination);caseAudio={ctx,master};}
- if(caseAudio.ctx.state==='suspended')caseAudio.ctx.resume();
- caseAudio.master.gain.setTargetAtTime(soundMaster,caseAudio.ctx.currentTime,.025);return caseAudio;
+ if(!caseAudio){const ctx=new Ctx(),master=ctx.createGain();master.gain.value=soundMaster*.62;master.connect(ctx.destination);caseAudio={ctx,master};}
+ if(caseAudio.ctx.state==='suspended')caseAudio.ctx.resume().catch(()=>{});
+ caseAudio.master.gain.setTargetAtTime(soundMaster*.62,caseAudio.ctx.currentTime,.035);
+ return caseAudio;
+}
+/* Must be called synchronously inside the opening button gesture, before network awaits. */
+function unlockCaseAudioFromGesture(){
+ if(!soundEnabled)return;
+ const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+ try{if(!caseAudio){const ctx=new Ctx(),master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);caseAudio={ctx,master};}
+  if(caseAudio.ctx.state==='suspended')caseAudio.ctx.resume().catch(()=>{});
+  caseAudio.master.gain.setTargetAtTime(soundMaster*.62,caseAudio.ctx.currentTime,.04);
+ }catch{}
+}
+function tone({at=0,duration=.22,frequency=440,endFrequency=frequency,level=.045,wave='sine',filter=2200}={}){
+ const a=audioReady();if(!a)return;const {ctx,master}=a,t=ctx.currentTime+at;
+ const osc=ctx.createOscillator(),lp=ctx.createBiquadFilter(),gain=ctx.createGain();
+ osc.type=wave;osc.frequency.setValueAtTime(Math.max(30,frequency),t);
+ if(endFrequency!==frequency)osc.frequency.exponentialRampToValueAtTime(Math.max(30,endFrequency),t+duration);
+ lp.type='lowpass';lp.frequency.setValueAtTime(filter,t);
+ gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(level,t+.012);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ osc.connect(lp);lp.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+duration+.025);
+}
+function noiseWhoosh(){
+ const a=audioReady();if(!a)return;const {ctx,master}=a,t=ctx.currentTime;
+ const length=Math.floor(ctx.sampleRate*.72),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+ for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);
+ const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+ src.buffer=buffer;filter.type='lowpass';filter.frequency.setValueAtTime(180,t);filter.frequency.exponentialRampToValueAtTime(1900,t+.48);
+ gain.gain.setValueAtTime(.0001,t);gain.gain.linearRampToValueAtTime(.085,t+.16);gain.gain.exponentialRampToValueAtTime(.0001,t+.7);
+ src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t);src.stop(t+.72);
+}
+function playOpeningTheme(){
+ /* Original four-note rising motif, followed by a soft resolving fifth. */
+ [392,493.88,587.33,783.99,659.25].forEach((hz,i)=>tone({at:[0,.16,.34,.55,.88][i],duration:i===4?.42:.34,frequency:hz,endFrequency:hz*.995,level:i===3?.052:.038,wave:'triangle',filter:2600}));
+ noiseWhoosh();
+}
+function playMechanicalTick(){
+ const now=performance.now();if(now-lastMechanicalTick<34)return;lastMechanicalTick=now;
+ tone({duration:.055,frequency:1480,endFrequency:780,level:.022,wave:'square',filter:2400});
+}
+function playFinalChime(){
+ [659.25,783.99,987.77].forEach((hz,i)=>tone({at:i*.105,duration:.48,frequency:hz,endFrequency:hz*.997,level:.042,wave:'sine',filter:3200}));
 }
 function vocalTone({start=0,duration=.45,frequency=500,endFrequency=420,formant=900,level=.1,wave='sawtooth'}={}){
- const a=audioReady();if(!a||soundMaster<=0)return;const {ctx,master}=a,t=ctx.currentTime+start;
+ const a=audioReady();if(!a)return;const {ctx,master}=a,t=ctx.currentTime+start;
  const osc=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
  osc.type=wave;osc.frequency.setValueAtTime(frequency,t);osc.frequency.exponentialRampToValueAtTime(Math.max(40,endFrequency),t+duration);
  filter.type='bandpass';filter.frequency.setValueAtTime(formant,t);filter.Q.value=1.8;
@@ -91,33 +154,37 @@ function vocalTone({start=0,duration=.45,frequency=500,endFrequency=420,formant=
  osc.connect(filter);filter.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+duration+.02);
 }
 function playEliteMeows(){
- const a=audioReady();if(!a)return;
- // Soft, playful, short rising/falling meow-like synthesized notes during the reel.
+ if(!audioReady())return;
  for(let i=0;i<5;i++){const t=i*1.02;vocalTone({start:t,duration:.62,frequency:640,endFrequency:430,formant:1050,level:.105,wave:'triangle'});vocalTone({start:t+.12,duration:.48,frequency:980,endFrequency:720,formant:1450,level:.045,wave:'sine'});}
 }
-function playEliteFinalAaa(){
- // The final comic "Aaa" is deliberately only 10% louder than the meow peak.
- vocalTone({duration:.78,frequency:520,endFrequency:390,formant:820,level:.1155,wave:'sawtooth'});
-}
-
-function playStartJingle(){
- // Playful high-pitched cartoon chirp; not a recorded child voice.
- for(let i=0;i<3;i++)vocalTone({start:i*.19,duration:.16,frequency:760+i*110,endFrequency:1040+i*80,formant:1750,level:.075,wave:'triangle'});
-}
-function playProMeme(){
- // Short comic descending "boing" with a soft impact.
- vocalTone({duration:.42,frequency:690,endFrequency:115,formant:430,level:.13,wave:'sawtooth'});
- vocalTone({start:.08,duration:.22,frequency:180,endFrequency:75,formant:260,level:.075,wave:'triangle'});
-}
-function playVipFanfare(){
- // Distinct compact premium fanfare, synthesized.
- [523.25,659.25,783.99,1046.5].forEach((hz,i)=>vocalTone({start:i*.14,duration:.48,frequency:hz,endFrequency:hz*.99,formant:hz*2,level:.065,wave:'sine'}));
+function playEliteFinalAaa(){vocalTone({duration:.78,frequency:520,endFrequency:390,formant:820,level:.1155,wave:'sawtooth'});}
+function playStartJingle(){for(let i=0;i<3;i++)vocalTone({start:i*.19,duration:.16,frequency:760+i*110,endFrequency:1040+i*80,formant:1750,level:.075,wave:'triangle'});}
+function playProMeme(){vocalTone({duration:.42,frequency:690,endFrequency:115,formant:430,level:.13,wave:'sawtooth'});vocalTone({start:.08,duration:.22,frequency:180,endFrequency:75,formant:260,level:.075,wave:'triangle'});}
+function playVipFanfare(){[523.25,659.25,783.99,1046.5].forEach((hz,i)=>vocalTone({start:i*.14,duration:.48,frequency:hz,endFrequency:hz*.99,formant:hz*2,level:.065,wave:'sine'}));}
+function watchRouletteTicks(track,viewport,durationMs){
+ if(!soundEnabled||!caseAudio)return;
+ const viewportLeft=viewport.getBoundingClientRect().left,pointerX=viewportLeft+viewport.clientWidth/2;
+ const children=Array.from(track.children),base=track.offsetLeft;
+ let next=0,lastTransform=0,started=performance.now();
+ const centers=children.map(cell=>base+cell.offsetLeft+cell.offsetWidth/2);
+ function frame(){
+  if(next>=centers.length||performance.now()-started>durationMs+350)return;
+  const style=getComputedStyle(track),matrix=new DOMMatrixReadOnly(style.transform==='none'?'matrix(1,0,0,1,0,0)':style.transform),transformX=matrix.m41;
+  while(next<centers.length){
+   const previousCenter=viewportLeft+centers[next]+lastTransform;
+   const currentCenter=viewportLeft+centers[next]+transformX;
+   if(previousCenter>pointerX&&currentCenter<=pointerX){playMechanicalTick();next++;}else break;
+  }
+  lastTransform=transformX;
+  requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
 }
 
 
 async function playOpeningRoulette(wins){
  const shell=document.getElementById('rouletteShell'),art=document.getElementById('art'),flash=document.getElementById('openFlash');
- shell.className='roulette-shell active';shell.innerHTML='<div class="roulette-title">FALCON DROP SYSTEM · РУЛЕТКА</div>';
+ shell.className='roulette-shell active';shell.innerHTML='<div class="roulette-title">FALCON DROP SYSTEM · РУЛЕТКА</div>';if(soundEnabled)playOpeningTheme();
  art.classList.add('charging');await sleep(950);art.classList.remove('charging');art.classList.add('burst');flash.classList.remove('go');void flash.offsetWidth;flash.classList.add('go');await sleep(520);art.classList.remove('burst');
  const pool=activePrizePool();
  // Reuse a small image sample in filler cells: the reel still looks varied,
@@ -145,10 +212,10 @@ async function playOpeningRoulette(wins){
  await Promise.all(lanes.map(async({track,viewport,cell})=>{
   const trackRect=track.getBoundingClientRect(),cellRect=cell.getBoundingClientRect();const cellCenter=cellRect.left-trackRect.left+cellRect.width/2;const target=viewport.clientWidth/2-cellCenter;
   track.style.transition='none';track.style.transform='translate3d(0,0,0)';void track.offsetWidth;
-  await sleep(80);track.style.transition='transform 5.2s cubic-bezier(.08,.78,.12,1)';track.style.transform='translate3d('+target+'px,0,0)';
+  await sleep(80);track.style.transition='transform 5.2s cubic-bezier(.08,.78,.12,1)';track.style.transform='translate3d('+target+'px,0,0)';watchRouletteTicks(track,viewport,5200);
   await sleep(5350);cell.classList.add('winner');
  }));
- await sleep(500);shell.classList.remove('active');
+ await sleep(500);if(soundEnabled)playFinalChime();shell.classList.remove('active');
 }
 function rollPrize(){const pool=activePrizePool();const roll=Math.random()*100;let sum=0;for(const prize of pool){sum+=prize.chance;if(roll<sum)return prize;}return pool[pool.length-1];}
 
@@ -163,6 +230,7 @@ document.getElementById('open').addEventListener('click',async()=>{
  document.getElementById('results').classList.remove('show');
  const balanceMessage=document.getElementById('balanceMessage');balanceMessage.classList.remove('show');balanceMessage.textContent='';
  try{
+  unlockCaseAudioFromGesture();
   const response=await fetch('/api/cases/open',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({caseKey:key,amount})});
   const payload=await response.json();if(!response.ok){if(response.status===402){const need=(payload.required_kopecks/100).toLocaleString('ru-RU'),have=(payload.balance_kopecks/100).toLocaleString('ru-RU');balanceMessage.textContent='Недостаточно средств на балансе. Нужно '+need+' ₽, доступно '+have+' ₽.';balanceMessage.classList.add('show');btn.disabled=false;busy=false;update();return;}throw new Error(payload.error||'Не удалось открыть кейс');}
   const winningDrops=payload.drops||[];
