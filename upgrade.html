@@ -7,7 +7,7 @@
 </style></head><body><header><div class="wrap nav"><a class="brand" href="./index.html">FALCON <span>CASE</span></a><a class="back" href="./account.html">АККАУНТ / БАЛАНС</a></div></header>
 <main class="wrap"><div class="head"><div class="eyebrow">FALCON CASE / ITEM LAB</div><h1>UPGRADE</h1><p>Выбери предмет из инвентаря и цель дороже</p></div>
 <section class="upgrade"><div class="balance-line">Доступный баланс: <b id="balance">—</b></div>
-<div class="spin-toggle-row"><button type="button" class="spin-toggle" id="spinModeToggle" aria-label="Включить быстрый режим прокрутки" aria-pressed="false" title="Медленный режим">⚡</button></div><div class="wheel-wrap"><div class="chance-wheel" id="chanceWheel" role="img" aria-label="Рулетка апгрейда: зелёная зона — WIN, красная — LOSE"><svg class="wheel-svg" id="wheelSvg" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="120" class="wheel-red"/><path id="wheelGreen" class="wheel-green" d=""/><g id="wheelMarkerGroup" transform="rotate(0 150 150)"><circle id="wheelMarker" class="wheel-marker-svg" cx="150" cy="30" r="11"/></g></svg><div class="wheel-core"><div class="wheel-percent" id="wheelPercent">—</div><div class="wheel-caption" id="wheelCaption">ШАНС УСПЕХА</div></div></div></div>
+<div class="spin-toggle-row"><button type="button" class="spin-toggle" id="spinModeToggle" aria-label="Включить быстрый режим прокрутки" aria-pressed="false" title="Медленный режим">⚡</button></div><div class="wheel-wrap"><div class="chance-wheel" id="chanceWheel" role="img" aria-label="Рулетка апгрейда: зелёная зона — WIN, красная — LOSE"><svg class="wheel-svg" id="wheelSvg" viewBox="0 0 300 300" aria-hidden="true"><g id="wheelRotatingGroup" transform="rotate(0 150 150)"><circle cx="150" cy="150" r="120" class="wheel-red"/><path id="wheelGreen" class="wheel-green" d=""/></g><circle id="wheelMarker" class="wheel-marker-svg" cx="150" cy="30" r="11"/></svg><div class="wheel-core"><div class="wheel-percent" id="wheelPercent">—</div><div class="wheel-caption" id="wheelCaption">ШАНС УСПЕХА</div></div></div></div>
 <div class="balance-slider-box"><div class="balance-slider-head"><label for="balanceInput">ДОБАВИТЬ С БАЛАНСА</label><strong id="balanceAmount">0,00 ₽</strong></div><input id="balanceInput" class="balance-slider" type="range" min="0" max="0" step="0.01" value="0" disabled aria-label="Сумма добавления с баланса"><div class="balance-slider-foot"><span>0 ₽</span><span id="balanceMax">0 ₽</span></div></div>
 <button class="run" id="run" disabled>ПОПРОБОВАТЬ UPGRADE</button>
 <div class="slots"><div class="slot"><div><div class="symbol" id="fromIcon">🎒</div><b id="fromName">Твой предмет</b><small id="fromValue">Загружаем инвентарь…</small></div></div><div class="arrow">➜</div><div class="slot"><div><div class="symbol" id="toIcon">💎</div><b id="toName">Целевой предмет</b><small id="toValue">Выбери предмет дороже</small></div></div></div>
@@ -63,48 +63,45 @@ function paintWheel(chance,serverWheel){
  const s=pointAt(g.start),e=pointAt(g.start+g.angle),large=g.angle>180?1:0;
  path.setAttribute("d","M "+s.x+" "+s.y+" A 120 120 0 "+large+" 1 "+e.x+" "+e.y);
 }
-let markerAngle=0,activeMarkerFrame=0,markerRunToken=0;
+let wheelRotation=0,activeWheelFrame=0,wheelRunToken=0;
 function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
  return new Promise((resolve,reject)=>{
-  const marker=$("wheelMarkerGroup"),wheel=$("chanceWheel");
+  const rotating=$( "wheelRotatingGroup"),wheel=$( "chanceWheel");
   const numericChance=Number(chance);
-  if(!marker||!wheel){reject(new Error("Элементы рулетки не найдены"));return;}
+  if(!rotating||!wheel){reject(new Error("Элементы рулетки не найдены"));return;}
   if(!Number.isFinite(numericChance)||numericChance<=0||numericChance>75||(result!=="success"&&result!=="failed")){
    reject(new Error("Сервер вернул некорректный исход апгрейда"));return;
   }
   const pct=Math.max(0,Math.min(75,numericChance));
-  const greenSpan=Math.round(pct*100)*360/10000;
-  const greenStart=270-greenSpan/2;
-  const greenCenter=greenStart+greenSpan/2;
-  // The animation represents the committed server outcome, not the random
-  // roll number. WIN stops at the centre of green; LOSE at the centre of red.
-  const target=result==="success"?greenCenter:((greenCenter+180)%360);
-  const start=((markerAngle%360)+360)%360;
-  const delta=(target-start+360)%360;
-  const fast=mode==="fast",turns=fast?2:5;
-  const duration=fast?2200:5200;
-  const finish=start+turns*360+delta;
-  const began=performance.now(),token=++markerRunToken;
-  if(activeMarkerFrame)cancelAnimationFrame(activeMarkerFrame);
-  const place=angle=>marker.setAttribute("transform","rotate("+angle.toFixed(3)+" 150 150)");
-  paintWheel(numericChance,serverWheel);
+  const geometry=wheelGeometry(pct,serverWheel);
+  const greenCenter=geometry.start+geometry.angle/2;
+  // Keep the pointer fixed at 12 o'clock. Rotate the complete colored wheel
+  // so the server-committed outcome sector lands exactly under that pointer.
+  const targetRotation=result==="success"?((360-greenCenter)%360):((540-greenCenter)%360);
+  const start=((wheelRotation%360)+360)%360;
+  const delta=(targetRotation-start+360)%360;
+  const fast=mode==="fast",turns=fast?2:5,duration=fast?2200:5200;
+  const finish=start+turns*360+delta,began=performance.now(),token=++wheelRunToken;
+  if(activeWheelFrame)cancelAnimationFrame(activeWheelFrame);
+  const place=angle=>rotating.setAttribute("transform","rotate("+angle.toFixed(3)+" 150 150)");
+  paintWheel(pct,serverWheel);
   $("wheelPercent").textContent=pct.toFixed(2)+"%";
   $("wheelCaption").textContent="РУЛЕТКА КРУТИТСЯ";
   place(start);
   const tick=now=>{
-   if(token!==markerRunToken)return;
+   if(token!==wheelRunToken)return;
    const p=Math.min(1,Math.max(0,(now-began)/duration));
    const eased=1-Math.pow(1-p,4);
    place(start+(finish-start)*eased);
-   if(p<1){activeMarkerFrame=requestAnimationFrame(tick);return;}
-   activeMarkerFrame=0;
-   markerAngle=((finish%360)+360)%360;
-   place(markerAngle);
+   if(p<1){activeWheelFrame=requestAnimationFrame(tick);return;}
+   activeWheelFrame=0;
+   wheelRotation=((finish%360)+360)%360;
+   place(wheelRotation);
    $("wheelPercent").textContent=pct.toFixed(2)+"%";
    $("wheelCaption").textContent=result==="success"?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";
    resolve();
   };
-  activeMarkerFrame=requestAnimationFrame(tick);
+  activeWheelFrame=requestAnimationFrame(tick);
  });
 }
 function skinFallback(){return "◇"}
