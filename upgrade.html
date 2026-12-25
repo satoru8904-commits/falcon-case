@@ -7,7 +7,7 @@
 </style></head><body><header><div class="wrap nav"><a class="brand" href="./index.html">FALCON <span>CASE</span></a><a class="back" href="./account.html">АККАУНТ / БАЛАНС</a></div></header>
 <main class="wrap"><div class="head"><div class="eyebrow">FALCON CASE / ITEM LAB</div><h1>UPGRADE</h1><p>Выбери предмет из инвентаря и цель дороже</p></div>
 <section class="upgrade"><div class="balance-line">Доступный баланс: <b id="balance">—</b></div>
-<div class="spin-toggle-row"><button type="button" class="spin-toggle" id="spinModeToggle" aria-label="Включить быстрый режим прокрутки" aria-pressed="false" title="Медленный режим">⚡</button></div><div class="wheel-wrap"><div class="chance-wheel" id="chanceWheel" role="img" aria-label="Рулетка апгрейда: зелёная зона — WIN, красная — LOSE"><svg class="wheel-svg" id="wheelSvg" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="120" class="wheel-red"/><path id="wheelGreen" class="wheel-green" d=""/><circle id="wheelMarker" class="wheel-marker-svg" cx="150" cy="30" r="11"/></svg><div class="wheel-core"><div class="wheel-percent" id="wheelPercent">—</div><div class="wheel-caption" id="wheelCaption">ШАНС УСПЕХА</div></div></div></div>
+<div class="spin-toggle-row"><button type="button" class="spin-toggle" id="spinModeToggle" aria-label="Включить быстрый режим прокрутки" aria-pressed="false" title="Медленный режим">⚡</button></div><div class="wheel-wrap"><div class="chance-wheel" id="chanceWheel" role="img" aria-label="Рулетка апгрейда: зелёная зона — WIN, красная — LOSE"><svg class="wheel-svg" id="wheelSvg" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="120" class="wheel-red"/><path id="wheelGreen" class="wheel-green" d=""/><g id="wheelMarkerGroup" transform="rotate(0 150 150)"><circle id="wheelMarker" class="wheel-marker-svg" cx="150" cy="30" r="11"/></g></svg><div class="wheel-core"><div class="wheel-percent" id="wheelPercent">—</div><div class="wheel-caption" id="wheelCaption">ШАНС УСПЕХА</div></div></div></div>
 <div class="balance-slider-box"><div class="balance-slider-head"><label for="balanceInput">ДОБАВИТЬ С БАЛАНСА</label><strong id="balanceAmount">0,00 ₽</strong></div><input id="balanceInput" class="balance-slider" type="range" min="0" max="0" step="0.01" value="0" disabled aria-label="Сумма добавления с баланса"><div class="balance-slider-foot"><span>0 ₽</span><span id="balanceMax">0 ₽</span></div></div>
 <button class="run" id="run" disabled>ПОПРОБОВАТЬ UPGRADE</button>
 <div class="slots"><div class="slot"><div><div class="symbol" id="fromIcon">🎒</div><b id="fromName">Твой предмет</b><small id="fromValue">Загружаем инвентарь…</small></div></div><div class="arrow">➜</div><div class="slot"><div><div class="symbol" id="toIcon">💎</div><b id="toName">Целевой предмет</b><small id="toValue">Выбери предмет дороже</small></div></div></div>
@@ -66,20 +66,19 @@ function paintWheel(chance,serverWheel){
 let markerAngle=0,activeMarkerFrame=0,markerRunToken=0;
 function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
  return new Promise((resolve,reject)=>{
-  const marker=$("wheelMarker"),wheel=$("chanceWheel");
+  const marker=$("wheelMarkerGroup"),wheel=$("chanceWheel");
   const numericChance=Number(chance),roll=Number(rollNumber);
   if(!marker||!wheel){reject(new Error("Элементы рулетки не найдены"));return;}
   if(!Number.isFinite(numericChance)||numericChance<=0||numericChance>75||!Number.isInteger(roll)||roll<1||roll>10000||(result!=="success"&&result!=="failed")){reject(new Error("Некорректный результат рулетки от сервера"));return;}
   const g=wheelGeometry(numericChance,serverWheel),winningRolls=Math.max(0,Math.min(10000,Math.round(numericChance*100)));
   const serverWin=roll<=winningRolls;
   if(serverWin!==(result==="success")){reject(new Error("Серверное число и результат не совпали. Не повторяй ставку."));return;}
-  if(g.span!==winningRolls){reject(new Error("Серверная геометрия рулетки не совпала с порогом"));return;}
+  if(g.span!==winningRolls||!Number.isFinite(g.rollAngle)){reject(new Error("Сервер не передал точный угол остановки рулетки."));return;}
   paintWheel(numericChance,serverWheel);
-  const target=Number.isFinite(g.rollAngle)?g.rollAngle:rollToWheelAngle(roll,g);
-  const start=markerAngle,delta=(target-(((start%360)+360)%360)+360)%360;
+  const target=g.rollAngle,start=markerAngle,delta=(target-(((start%360)+360)%360)+360)%360;
   const fast=mode==="fast",turns=fast?2:6,duration=fast?2200:6000,finish=start+turns*360+delta,began=performance.now(),token=++markerRunToken;
   if(activeMarkerFrame)cancelAnimationFrame(activeMarkerFrame);
-  const place=angle=>{const p=pointAt(angle);marker.setAttribute("cx",p.x.toFixed(4));marker.setAttribute("cy",p.y.toFixed(4));};
+  const place=angle=>marker.setAttribute("transform","rotate("+angle.toFixed(4)+" 150 150)");
   $("wheelPercent").textContent=numericChance.toFixed(2)+"%";$("wheelCaption").textContent="РУЛЕТКА КРУТИТСЯ";
   place(start);
   const tick=now=>{
