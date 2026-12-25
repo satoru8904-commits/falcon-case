@@ -83,10 +83,8 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
   const geometry=wheelGeometry(pct,serverWheel);
   const rollAngle=((Number(serverWheel.roll_angle_deg)%360)+360)%360;
   const winningRolls=Number(serverWheel.winning_rolls);
-  const isWinningRoll=Number.isFinite(winningRolls)&&roll<=winningRolls;
-  if(isWinningRoll!==(result==="success")){
-   reject(new Error("Результат и номер серверного броска не совпадают. Ставка уже обработана сервером; не повторяй её."));
-   return;
+  if(!Number.isFinite(winningRolls)||winningRolls<1||winningRolls>10000){
+   reject(new Error("Сервер вернул некорректную границу выигрышной зоны"));return;
   }
   // pointAt() uses 0° at 12 o'clock and positive clockwise.
   // Rotate the SVG by the inverse of the exact roll angle so that this
