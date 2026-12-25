@@ -165,16 +165,17 @@ function watchRouletteTicks(track,viewport,durationMs){
  if(!soundEnabled||!caseAudio)return;
  const viewportLeft=viewport.getBoundingClientRect().left,pointerX=viewportLeft+viewport.clientWidth/2;
  const children=Array.from(track.children),base=track.offsetLeft;
- let next=0,previousX=Infinity,started=performance.now();
+ let next=0,lastTransform=0,started=performance.now();
  const centers=children.map(cell=>base+cell.offsetLeft+cell.offsetWidth/2);
  function frame(){
   if(next>=centers.length||performance.now()-started>durationMs+350)return;
-  const style=getComputedStyle(track),matrix=new DOMMatrixReadOnly(style.transform==='none'?'matrix(1,0,0,1,0,0)':style.transform),x=viewportLeft+matrix.m41;
+  const style=getComputedStyle(track),matrix=new DOMMatrixReadOnly(style.transform==='none'?'matrix(1,0,0,1,0,0)':style.transform),transformX=matrix.m41;
   while(next<centers.length){
-   const center=viewportLeft+centers[next]+matrix.m41;
-   if(previousX>pointerX&&center<=pointerX){playMechanicalTick();next++;}else break;
+   const previousCenter=viewportLeft+centers[next]+lastTransform;
+   const currentCenter=viewportLeft+centers[next]+transformX;
+   if(previousCenter>pointerX&&currentCenter<=pointerX){playMechanicalTick();next++;}else break;
   }
-  previousX=x+centers[next]-(centers[next]||0);
+  lastTransform=transformX;
   requestAnimationFrame(frame);
  }
  requestAnimationFrame(frame);
