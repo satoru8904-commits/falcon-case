@@ -177,9 +177,11 @@ async function attempt(req,res){
  if(upgrade.result==="success"){
   const awardedId=Number(upgrade.awarded_inventory_id);
   if(!Number.isSafeInteger(awardedId)||awardedId<1)return json(res,502,{error:"Победа рассчитана, но сервер не вернул ID выданного предмета. Не повторяй ставку; обнови инвентарь."});
-  const awardedRows=await db("inventory?id=eq."+awardedId+"&steam_id=eq."+encodeURIComponent(session.steamId)+"&source=eq.upgrade&select=id,item_id,status,created_at,item:items!inner(id,name,image_url,market_price_kopecks,skinsflow_game)&limit=1");
-  if(!awardedRows||!awardedRows[0]||Number(awardedRows[0].item_id)!==Number(upgrade.target_item_id))return json(res,502,{error:"Победа рассчитана, но подтверждение предмета в инвентаре задерживается. Не повторяй ставку; обнови инвентарь."});
-  awardedInventory=awardedRows[0];
+  // The SQL RPC inserts the inventory row and returns its ID in the same
+  // transaction. Do not issue a second PostgREST read here: if that follow-up
+  // read stalls, the client never receives the already-committed result and
+  // cannot animate it. The returned ID is transactionally authoritative.
+  awardedInventory={id:awardedId,item_id:Number(upgrade.target_item_id)};
  }
  return json(res,200,{upgrade,awarded_inventory:awardedInventory});
 }
