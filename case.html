@@ -23,13 +23,9 @@
 @keyframes rouletteIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes caseFlash{0%{opacity:0}18%{opacity:.9}100%{opacity:0}}@keyframes caseCharge{from{transform:translate3d(0,0,0) scale(1) rotate(-2deg)}to{transform:translate3d(0,0,0) scale(1.09) rotate(2deg)}}@keyframes ringPulse{50%{transform:scale(1.14);opacity:.45}}@keyframes caseBurst{0%{transform:translate3d(0,0,0) scale(1)}35%{transform:translate3d(0,0,0) scale(1.3)}100%{transform:translate3d(0,0,0) scale(.92);opacity:.35}}@keyframes resultIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 @media(max-width:520px){.roulette-shell{padding:9px}.roulette-window{height:112px}.roulette-cell{flex-basis:94px}.roulette-cell .ri{font-size:27px}}
 
-.sound-control{margin:18px auto 2px;max-width:390px;padding:12px 14px;border:1px solid #294331;border-radius:11px;background:#0c150f}
-.sound-control label{display:flex;justify-content:space-between;align-items:center;color:#cde8d3;font-size:12px;font-weight:800}
-.sound-control input{width:100%;margin:12px 0 2px;accent-color:#54f58b;cursor:pointer}
-.sound-control small{display:block;color:#8fa597;font-size:10px;text-align:center}
 </style></head><body><header><div class="wrap nav"><a class="brand" href="./index.html">FALCON <span>CASE</span></a><a class="back" href="./index.html#cases">← ВСЕ КЕЙСЫ</a></div></header>
 <main class="wrap"><div class="head"><div class="eyebrow">FALCON CASE / DROP SYSTEM</div><h1 id="title">FALCON START</h1><p>Выбери, сколько кейсов открыть одновременно</p></div>
-<section class="auth-gate" id="authGate" hidden><h2>СНАЧАЛА ВОЙДИ ЧЕРЕЗ STEAM</h2><p>Открытие кейсов доступно только авторизованным пользователям. После входа вернёшься к этому кейсу.</p><a class="auth-btn" id="steamAuthLink" href="/api/auth/steam">◉ ВОЙТИ ЧЕРЕЗ STEAM</a><p id="authMessage" style="margin-top:14px;font-size:12px"></p><button class="open" id="previewRoulette" type="button" style="margin-top:12px;background:#182b1e;color:#baffc9;border:1px solid #42674a">ПОСМОТРЕТЬ АНИМАЦИЮ РУЛЕТКИ</button><p class="notice">Это только предпросмотр анимации — баланс не списывается и предмет не выдаётся.</p></section><section class="stage" id="caseStage"><div class="case-art" id="art"><img id="caseImage" src="" alt="Анимация кейса"><div class="open-flash" id="openFlash"></div></div><div class="roulette-shell" id="rouletteShell"><div class="roulette-title">FALCON DROP SYSTEM · РУЛЕТКА</div><div class="roulette-pointer"></div><div class="roulette-window" id="rouletteWindow"><div class="roulette-track" id="rouletteTrack"></div></div></div><div class="price" id="price">99 ₽</div><div class="choose">КОЛИЧЕСТВО КЕЙСОВ</div><div class="counts" id="counts"><button class="count active" data-count="1">1</button><button class="count" data-count="2">2</button><button class="count" data-count="3">3</button></div><div class="summary" id="summary">1 кейс · Итого: 99 ₽</div><div class="sound-control"><label for="soundVolume"><span>🔊 ГРОМКОСТЬ ЗВУКОВ</span><span id="soundVolumeValue">70%</span></label><input id="soundVolume" type="range" min="0" max="100" value="70" step="1"><small>Настройка сохраняется на этом устройстве</small></div><div class="feedback" id="balanceMessage" role="status" aria-live="polite"></div><button class="open" id="open">ОТКРЫТЬ 1 КЕЙС</button><p class="notice">Демонстрационный режим: реальные предметы, баланс и платежи пока не подключены.</p></section>
+<section class="auth-gate" id="authGate" hidden><h2>СНАЧАЛА ВОЙДИ ЧЕРЕЗ STEAM</h2><p>Открытие кейсов доступно только авторизованным пользователям. После входа вернёшься к этому кейсу.</p><a class="auth-btn" id="steamAuthLink" href="/api/auth/steam">◉ ВОЙТИ ЧЕРЕЗ STEAM</a><p id="authMessage" style="margin-top:14px;font-size:12px"></p><button class="open" id="previewRoulette" type="button" style="margin-top:12px;background:#182b1e;color:#baffc9;border:1px solid #42674a">ПОСМОТРЕТЬ АНИМАЦИЮ РУЛЕТКИ</button><p class="notice">Это только предпросмотр анимации — баланс не списывается и предмет не выдаётся.</p></section><section class="stage" id="caseStage"><div class="case-art" id="art"><img id="caseImage" src="" alt="Анимация кейса"><div class="open-flash" id="openFlash"></div></div><div class="roulette-shell" id="rouletteShell"><div class="roulette-title">FALCON DROP SYSTEM · РУЛЕТКА</div><div class="roulette-pointer"></div><div class="roulette-window" id="rouletteWindow"><div class="roulette-track" id="rouletteTrack"></div></div></div><div class="price" id="price">99 ₽</div><div class="choose">КОЛИЧЕСТВО КЕЙСОВ</div><div class="counts" id="counts"><button class="count active" data-count="1">1</button><button class="count" data-count="2">2</button><button class="count" data-count="3">3</button></div><div class="summary" id="summary">1 кейс · Итого: 99 ₽</div><div class="feedback" id="balanceMessage" role="status" aria-live="polite"></div><button class="open" id="open">ОТКРЫТЬ 1 КЕЙС</button><p class="notice">Демонстрационный режим: реальные предметы, баланс и платежи пока не подключены.</p></section>
 <section class="prize-section" id="prizeSection"><h2>СОДЕРЖИМОЕ КЕЙСА И ШАНСЫ</h2><div class="prize-grid" id="prizeGrid"></div></section>
 <section class="results" id="results"><h2>РЕЗУЛЬТАТ ОТКРЫТИЯ</h2><div class="drops" id="drops"></div></section></main>
 <script>
@@ -68,52 +64,6 @@ function renderPrizePool(){const grid=document.getElementById('prizeGrid');grid.
 function prizeIcon(name){const n=String(name||'').toLowerCase();if(n.includes('knife')||n.includes('нож'))return '🔪';if(n.includes('glove')||n.includes('перчат'))return '🧤';if(n.includes('sticker')||n.includes('наклей'))return '🏷️';if(n.includes('charm')||n.includes('брел'))return '🟢';if(n.includes('falcon'))return '🦅';return '🎯';}
 function rarityClass(prize){const value=Number(prize.market_price_kopecks||0)/100;const ratio=value/Math.max(1,item.price);if(ratio>=10)return 'ultra';if(ratio>=4)return 'rare';if(ratio>=1.5)return 'epic';return '';}
 function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
-
-/* Case sound effects: generated locally with Web Audio; no external audio files. */
-let caseAudio=null, soundMaster=0.7;
-const soundSlider=document.getElementById('soundVolume');
-try{soundMaster=Math.max(0,Math.min(1,Number(localStorage.getItem('falconCaseVolume')??0.7)));}catch{}
-soundSlider.value=Math.round(soundMaster*100);
-document.getElementById('soundVolumeValue').textContent=Math.round(soundMaster*100)+'%';
-soundSlider.addEventListener('input',()=>{soundMaster=Number(soundSlider.value)/100;document.getElementById('soundVolumeValue').textContent=soundSlider.value+'%';try{localStorage.setItem('falconCaseVolume',String(soundMaster));}catch{}if(caseAudio?.master)caseAudio.master.gain.setTargetAtTime(soundMaster,caseAudio.ctx.currentTime,.025);});
-function audioReady(){
- const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return null;
- if(!caseAudio){const ctx=new Ctx(),master=ctx.createGain();master.gain.value=soundMaster;master.connect(ctx.destination);caseAudio={ctx,master};}
- if(caseAudio.ctx.state==='suspended')caseAudio.ctx.resume();
- caseAudio.master.gain.setTargetAtTime(soundMaster,caseAudio.ctx.currentTime,.025);return caseAudio;
-}
-function vocalTone({start=0,duration=.45,frequency=500,endFrequency=420,formant=900,level=.1,wave='sawtooth'}={}){
- const a=audioReady();if(!a||soundMaster<=0)return;const {ctx,master}=a,t=ctx.currentTime+start;
- const osc=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
- osc.type=wave;osc.frequency.setValueAtTime(frequency,t);osc.frequency.exponentialRampToValueAtTime(Math.max(40,endFrequency),t+duration);
- filter.type='bandpass';filter.frequency.setValueAtTime(formant,t);filter.Q.value=1.8;
- gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(level,t+.045);gain.gain.setValueAtTime(level,t+duration*.68);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
- osc.connect(filter);filter.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+duration+.02);
-}
-function playEliteMeows(){
- const a=audioReady();if(!a)return;
- // Soft, playful, short rising/falling meow-like synthesized notes during the reel.
- for(let i=0;i<5;i++){const t=i*1.02;vocalTone({start:t,duration:.62,frequency:640,endFrequency:430,formant:1050,level:.105,wave:'triangle'});vocalTone({start:t+.12,duration:.48,frequency:980,endFrequency:720,formant:1450,level:.045,wave:'sine'});}
-}
-function playEliteFinalAaa(){
- // The final comic "Aaa" is deliberately only 10% louder than the meow peak.
- vocalTone({duration:.78,frequency:520,endFrequency:390,formant:820,level:.1155,wave:'sawtooth'});
-}
-
-function playStartJingle(){
- // Playful high-pitched cartoon chirp; not a recorded child voice.
- for(let i=0;i<3;i++)vocalTone({start:i*.19,duration:.16,frequency:760+i*110,endFrequency:1040+i*80,formant:1750,level:.075,wave:'triangle'});
-}
-function playProMeme(){
- // Short comic descending "boing" with a soft impact.
- vocalTone({duration:.42,frequency:690,endFrequency:115,formant:430,level:.13,wave:'sawtooth'});
- vocalTone({start:.08,duration:.22,frequency:180,endFrequency:75,formant:260,level:.075,wave:'triangle'});
-}
-function playVipFanfare(){
- // Distinct compact premium fanfare, synthesized.
- [523.25,659.25,783.99,1046.5].forEach((hz,i)=>vocalTone({start:i*.14,duration:.48,frequency:hz,endFrequency:hz*.99,formant:hz*2,level:.065,wave:'sine'}));
-}
-
 
 async function playOpeningRoulette(wins){
  const shell=document.getElementById('rouletteShell'),art=document.getElementById('art'),flash=document.getElementById('openFlash');
@@ -166,12 +116,7 @@ document.getElementById('open').addEventListener('click',async()=>{
   const response=await fetch('/api/cases/open',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({caseKey:key,amount})});
   const payload=await response.json();if(!response.ok){if(response.status===402){const need=(payload.required_kopecks/100).toLocaleString('ru-RU'),have=(payload.balance_kopecks/100).toLocaleString('ru-RU');balanceMessage.textContent='Недостаточно средств на балансе. Нужно '+need+' ₽, доступно '+have+' ₽.';balanceMessage.classList.add('show');btn.disabled=false;busy=false;update();return;}throw new Error(payload.error||'Не удалось открыть кейс');}
   const winningDrops=payload.drops||[];
-  if(key==='elite')playEliteMeows();
-  else if(key==='start')playStartJingle();
-  else if(key==='pro')playProMeme();
-  else if(key==='vip')playVipFanfare();
   await playOpeningRoulette(winningDrops);
-  if(key==='elite')playEliteFinalAaa();
   const drops=document.getElementById('drops');drops.innerHTML='';
   for(const prize of winningDrops){
    const d=document.createElement('div');d.className='drop';
