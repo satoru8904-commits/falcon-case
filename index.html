@@ -65,6 +65,7 @@ let steamSyncGeneration=0;
 async function syncSteamHeader(){
  const generation=++steamSyncGeneration;
  const login=document.querySelector('header .steam, header .account-link');if(!login)return;
+ const previous={className:login.className,href:login.getAttribute('href'),html:login.innerHTML,ariaLabel:login.getAttribute('aria-label')};
  login.textContent='ПРОВЕРКА…';login.removeAttribute('href');login.style.pointerEvents='none';login.setAttribute('aria-busy','true');
  let response=null;
  for(let attempt=0;attempt<3;attempt++){
@@ -83,8 +84,15 @@ async function syncSteamHeader(){
    }
   }catch{}
  }
- // Always restore the Steam action on 401/404, network errors, and server errors.
- login.href='/api/auth/steam';login.className='steam';login.textContent='ВОЙТИ ЧЕРЕЗ STEAM';login.style.pointerEvents='';login.removeAttribute('aria-busy');
+ if(response&&(response.status===401||response.status===404)){
+  login.href='/api/auth/steam';login.className='steam';login.textContent='ВОЙТИ ЧЕРЕЗ STEAM';login.style.pointerEvents='';login.removeAttribute('aria-busy');return;
+ }
+ // A transient network/5xx failure must not log out the visual header.
+ login.className=previous.className;
+ if(previous.href)login.href=previous.href;else login.removeAttribute('href');
+ login.innerHTML=previous.html;
+ if(previous.ariaLabel)login.setAttribute('aria-label',previous.ariaLabel);else login.removeAttribute('aria-label');
+ login.style.pointerEvents='';login.removeAttribute('aria-busy');
 }
 syncSteamHeader();
 window.addEventListener('pageshow',()=>syncSteamHeader());
