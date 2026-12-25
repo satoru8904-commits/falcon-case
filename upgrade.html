@@ -44,7 +44,7 @@ function source(){return catalog.inventory.find(x=>String(x.id)===$("sourceSelec
 function target(){return catalog.items.find(x=>String(x.id)===selectedTargetId)||null}
 function stake(){const n=Number($("balanceInput").value||0);return Number.isFinite(n)&&n>=0?Math.round(n*100):0}
 function setResult(t,error=false){$("result").textContent=t;$("result").className="result show"+(error?" error":"")}
-let markerAngle=0;
+let markerAngle=0,markerFrame=0;
 function animateServerOutcome(result,chance,rollNumber,mode){
  return new Promise((resolve,reject)=>{
   const marker=$("wheelMarker"),disc=$("wheelDisc");
@@ -64,38 +64,35 @@ function animateServerOutcome(result,chance,rollNumber,mode){
    el.style.setProperty("--win-angle",winAngle+"deg");
    el.style.setProperty("--win-start",winStart+"deg");
   }
+  // The dial is static. Move the pointer itself on every animation frame.
   disc.style.transform="none";
   const target=winStart+(roll-0.5)*360/10000;
   const start=markerAngle;
   const delta=(target-(((start%360)+360)%360)+360)%360;
-  const fast=mode==="fast",turns=fast?1.25:4.5,duration=fast?1600:5200;
+  const fast=mode==="fast",turns=fast?2:6,duration=fast?2200:6000;
   const finish=start+turns*360+delta;
+  const began=performance.now();
   $("wheelPercent").textContent=numericChance.toFixed(2)+"%";
   $("wheelCaption").textContent="РУЛЕТКА КРУТИТСЯ";
   marker.style.transition="none";
   marker.style.transform="rotate("+start+"deg)";
-  // Commit the starting transform before enabling a transition.
   void marker.offsetWidth;
-  let settled=false;
-  const complete=()=>{
-   if(settled)return;settled=true;
-   marker.removeEventListener("transitionend",onEnd);
-   marker.style.transition="none";
+  if(markerFrame)cancelAnimationFrame(markerFrame);
+  const tick=now=>{
+   const p=Math.min(1,Math.max(0,(now-began)/duration));
+   // Ease out while preserving every full revolution.
+   const eased=1-Math.pow(1-p,4);
+   const angle=start+(finish-start)*eased;
+   marker.style.transform="rotate("+angle+"deg)";
+   if(p<1){markerFrame=requestAnimationFrame(tick);return;}
+   markerFrame=0;
    markerAngle=((finish%360)+360)%360;
    marker.style.transform="rotate("+markerAngle+"deg)";
    $("wheelPercent").textContent=String(roll).padStart(4,"0");
    $("wheelCaption").textContent=serverWin?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";
    resolve();
   };
-  const onEnd=e=>{if(e.target===marker&&e.propertyName==="transform")complete();};
-  marker.addEventListener("transitionend",onEnd);
-  marker.style.transition="transform "+duration+"ms cubic-bezier(0.12,0.72,0.12,1)";
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-   marker.style.transform="rotate("+finish+"deg)";
-  }));
-  // Some mobile browsers throttle transitionend when the tab is backgrounded.
-  // The fallback guarantees the request flow cannot remain stuck forever.
-  setTimeout(complete,duration+700);
+  markerFrame=requestAnimationFrame(tick);
  });
 }
 function skinFallback(){return "◇"}
@@ -198,7 +195,7 @@ $("run").addEventListener("click",async()=>{if(busy)return;const s=source(),t=ta
   await animateServerOutcome(u.result,u.chance,u.roll_number,spinMode);lastOutcome={result:u.result,chance:Number(u.chance),roll:Number(u.roll_number)};
   if(u.result==="success")setResult("WIN! Скин выдан в инвентарь #"+d.awarded_inventory.id+": "+u.target_item_name+". Шанс был "+Number(u.chance).toFixed(2)+"%.");
   else setResult("LOSE! Ставка списана. Шанс был "+Number(u.chance).toFixed(2)+"%.");
-  $("balanceInput").value="0";await load();if(u.result==="success"&&!catalog.inventory.some(row=>Number(row.id)===Number(d.awarded_inventory.id))){setResult("WIN подтверждён: скин выдан (ID #"+d.awarded_inventory.id+"), но сейчас он уже недоступен в активном инвентаре. Обнови страницу и проверь историю апгрейдов.",true);}
+  $("balanceInput").value="0";$("run").textContent="ПОПРОБОВАТЬ UPGRADE";render();load().then(()=>{if(u.result==="success"&&!catalog.inventory.some(row=>Number(row.id)===Number(d.awarded_inventory.id))){setResult("WIN подтверждён: скин выдан (ID #"+d.awarded_inventory.id+"), но сейчас он уже недоступен в активном инвентаре. Обнови страницу и проверь историю апгрейдов.",true);}}).catch(()=>{});
  }catch(e){setResult(e.message,true);await load()}
  finally{busy=false;$("run").textContent="ПОПРОБОВАТЬ UPGRADE";render()}
 });
