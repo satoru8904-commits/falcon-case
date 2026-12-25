@@ -1,6 +1,7 @@
 const {readSession,db,json}=require("../lib/api");
 function readBody(req){return new Promise((resolve,reject)=>{let raw="";req.on("data",chunk=>{raw+=chunk;if(raw.length>8192){reject(new Error("Request too large"));req.destroy();}});req.on("end",()=>{try{resolve(raw?JSON.parse(raw):{});}catch{reject(new Error("Invalid JSON"));}});req.on("error",reject);});}
-async function dbTimed(path,ms=8000){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),ms);try{return await db(path,{signal:controller.signal});}finally{clearTimeout(timer);}}\nconst adminCheck=async steamId=>{const rows=await dbTimed("site_admins?steam_id=eq."+encodeURIComponent(steamId)+"&select=steam_id",8000);return !!(rows&&rows.length);};
+async function dbTimed(path,ms=8000){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),ms);try{return await db(path,{signal:controller.signal});}finally{clearTimeout(timer);}}
+const adminCheck=async steamId=>{const rows=await dbTimed("site_admins?steam_id=eq."+encodeURIComponent(steamId)+"&select=steam_id",8000);return !!(rows&&rows.length);};
 const fail=(res,status,error)=>json(res,status,{error});
 module.exports=async function(req,res){try{
  const session=readSession(req);if(!session||!/^\d{17}$/.test(session.steamId||""))return fail(res,401,"Войди через Steam");
