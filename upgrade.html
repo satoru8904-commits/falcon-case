@@ -110,7 +110,7 @@ function render(){
  const eligible=!!((s||extra>0)&&total>=1000&&t&&Number(t.market_price_kopecks)>total&&extra<=catalog.balance_kopecks);
  const p=eligible?Math.min(75,total/Number(t.market_price_kopecks)*90):0;
  $("chance").textContent=eligible?"Расчётный шанс: "+p.toFixed(2)+"%":(s||extra>0)&&total<1000?"Минимальная ставка — 10 ₽":s&&t?"Цель должна быть дороже суммы ставки":"Выбери скин или добавь минимум 10 ₽ с баланса";
- const shownChance=lastOutcome?lastOutcome.chance:(eligible?p:0);$("wheelPercent").textContent=lastOutcome?shownChance.toFixed(1)+"%":(eligible?p.toFixed(1)+"%":"—");const winAngle=(shownChance*3.6)+"deg";$("chanceWheel").style.setProperty("--win-angle",winAngle);$("wheelDisc").style.setProperty("--win-angle",winAngle);if(lastOutcome){$("wheelCaption").textContent=lastOutcome.result==="success"?"WIN":"LOSE";}else{$("wheelCaption").textContent="ШАНС УСПЕХА";}
+ const shownChance=lastOutcome?lastOutcome.chance:(eligible?p:0);$("wheelPercent").textContent=lastOutcome?String(lastOutcome.roll).padStart(4,"0"):(eligible?p.toFixed(1)+"%":"—");const winAngle=(shownChance*3.6)+"deg";$("chanceWheel").style.setProperty("--win-angle",winAngle);$("wheelDisc").style.setProperty("--win-angle",winAngle);if(lastOutcome){$("wheelCaption").textContent=lastOutcome.result==="success"?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";}else{$("wheelCaption").textContent="ШАНС УСПЕХА";}
  $("run").disabled=busy||!eligible;$("spinModeToggle").disabled=busy;
 }
 function fillSelect(el,rows){
