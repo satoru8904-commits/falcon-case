@@ -44,59 +44,58 @@ function source(){return catalog.inventory.find(x=>String(x.id)===$("sourceSelec
 function target(){return catalog.items.find(x=>String(x.id)===selectedTargetId)||null}
 function stake(){const n=Number($("balanceInput").value||0);return Number.isFinite(n)&&n>=0?Math.round(n*100):0}
 function setResult(t,error=false){$("result").textContent=t;$("result").className="result show"+(error?" error":"")}
-let markerAngle=0,markerAnimation=null;
+let markerAngle=0;
 function animateServerOutcome(result,chance,rollNumber,mode){
- const marker=$("wheelMarker"),disc=$("wheelDisc");
- const numericChance=Number(chance),roll=Number(rollNumber);
- if(!Number.isFinite(numericChance)||numericChance<=0||numericChance>75||
-    !Number.isInteger(roll)||roll<1||roll>10000||
-    (result!=="success"&&result!=="failed"))return Promise.reject(new Error("Некорректный результат рулетки от сервера"));
- const winningRolls=Math.max(0,Math.min(10000,Math.round(numericChance*100)));
- const serverWin=roll<=winningRolls;
- if(serverWin!==(result==="success"))return Promise.reject(new Error("Серверное число и серверный результат не совпали. Не повторяй ставку — обнови инвентарь."));
- const winAngle=winningRolls*360/10000,winStart=270-winAngle/2;
- for(const el of [$("chanceWheel"),disc]){
-  el.style.setProperty("--win-angle",winAngle+"deg");
-  el.style.setProperty("--win-start",winStart+"deg");
- }
- // Wheel and sectors never rotate. Only the pointer orbiting the rim moves.
- disc.style.transform="none";
- if(markerAnimation){markerAnimation.cancel();markerAnimation=null;}
- const target=winStart+(roll-0.5)*360/10000;
- const start=markerAngle,delta=(target-(((start%360)+360)%360)+360)%360;
- const fast=mode==="fast",turns=fast?1.25:4.5,duration=fast?1600:5200;
- const finish=start+turns*360+delta;
- $("wheelPercent").textContent=numericChance.toFixed(2)+"%";
- $("wheelCaption").textContent="РУЛЕТКА КРУТИТСЯ";
- marker.style.transform="rotate("+start+"deg)";
- // Web Animations API animates the actual marker transform; the fallback
- // uses requestAnimationFrame on the same property for older mobile browsers.
- if(typeof marker.animate==="function"){
-  markerAnimation=marker.animate(
-   [{transform:"rotate("+start+"deg)"},{transform:"rotate("+finish+"deg)"}],
-   {duration,easing:"cubic-bezier(0.12,0.72,0.12,1)",fill:"forwards"}
-  );
-  return markerAnimation.finished.then(()=>{
-   markerAngle=((finish%360)+360)%360;
-   marker.style.transform="rotate("+markerAngle+"deg)";
-   markerAnimation.cancel();markerAnimation=null;
-   $("wheelPercent").textContent=String(roll).padStart(4,"0");
-   $("wheelCaption").textContent=serverWin?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";
-  });
- }
- return new Promise(resolve=>{
-  const began=performance.now();
-  const tick=now=>{
-   const p=Math.min(1,(now-began)/duration),eased=1-Math.pow(1-p,5);
-   marker.style.transform="rotate("+(start+(finish-start)*eased)+"deg)";
-   if(p<1){requestAnimationFrame(tick);return;}
+ return new Promise((resolve,reject)=>{
+  const marker=$("wheelMarker"),disc=$("wheelDisc");
+  const numericChance=Number(chance),roll=Number(rollNumber);
+  if(!Number.isFinite(numericChance)||numericChance<=0||numericChance>75||
+     !Number.isInteger(roll)||roll<1||roll>10000||
+     (result!=="success"&&result!=="failed")){
+   reject(new Error("Некорректный результат рулетки от сервера"));return;
+  }
+  const winningRolls=Math.max(0,Math.min(10000,Math.round(numericChance*100)));
+  const serverWin=roll<=winningRolls;
+  if(serverWin!==(result==="success")){
+   reject(new Error("Серверное число и результат не совпали. Не повторяй ставку — обнови инвентарь."));return;
+  }
+  const winAngle=winningRolls*360/10000,winStart=270-winAngle/2;
+  for(const el of [$("chanceWheel"),disc]){
+   el.style.setProperty("--win-angle",winAngle+"deg");
+   el.style.setProperty("--win-start",winStart+"deg");
+  }
+  disc.style.transform="none";
+  const target=winStart+(roll-0.5)*360/10000;
+  const start=markerAngle;
+  const delta=(target-(((start%360)+360)%360)+360)%360;
+  const fast=mode==="fast",turns=fast?1.25:4.5,duration=fast?1600:5200;
+  const finish=start+turns*360+delta;
+  $("wheelPercent").textContent=numericChance.toFixed(2)+"%";
+  $("wheelCaption").textContent="РУЛЕТКА КРУТИТСЯ";
+  marker.style.transition="none";
+  marker.style.transform="rotate("+start+"deg)";
+  // Commit the starting transform before enabling a transition.
+  void marker.offsetWidth;
+  let settled=false;
+  const complete=()=>{
+   if(settled)return;settled=true;
+   marker.removeEventListener("transitionend",onEnd);
+   marker.style.transition="none";
    markerAngle=((finish%360)+360)%360;
    marker.style.transform="rotate("+markerAngle+"deg)";
    $("wheelPercent").textContent=String(roll).padStart(4,"0");
    $("wheelCaption").textContent=serverWin?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";
    resolve();
   };
-  requestAnimationFrame(tick);
+  const onEnd=e=>{if(e.target===marker&&e.propertyName==="transform")complete();};
+  marker.addEventListener("transitionend",onEnd);
+  marker.style.transition="transform "+duration+"ms cubic-bezier(0.12,0.72,0.12,1)";
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   marker.style.transform="rotate("+finish+"deg)";
+  }));
+  // Some mobile browsers throttle transitionend when the tab is backgrounded.
+  // The fallback guarantees the request flow cannot remain stuck forever.
+  setTimeout(complete,duration+700);
  });
 }
 function skinFallback(){return "◇"}
