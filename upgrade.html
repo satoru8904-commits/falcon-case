@@ -67,14 +67,31 @@ let wheelRotation=0,activeWheelAnimation=null,wheelAnimationToken=0;
 function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
  return new Promise((resolve,reject)=>{
   const rotor=$("wheelRotatingGroup"),wheel=$("chanceWheel");
-  const pct=Number(chance);
+  const pct=Number(chance),roll=Number(rollNumber);
   if(!rotor||!wheel){reject(new Error("Элементы рулетки не найдены"));return;}
   if(!Number.isFinite(pct)||pct<=0||pct>75||(result!=="success"&&result!=="failed")){
    reject(new Error("Сервер вернул некорректный исход апгрейда"));return;
   }
+  // The server's roll number and angle are the single source of truth.
+  // Never aim at the centre of WIN/LOSE: that can display a different roll.
+  if(!serverWheel||!Number.isFinite(Number(serverWheel.roll_angle_deg))||
+     !Number.isFinite(Number(serverWheel.win_start_deg))||
+     !Number.isFinite(Number(serverWheel.win_span_deg))||
+     !Number.isFinite(roll)||roll<1||roll>10000){
+   reject(new Error("Сервер не вернул точную геометрию выпавшего сектора"));return;
+  }
   const geometry=wheelGeometry(pct,serverWheel);
-  const greenCenter=geometry.start+geometry.angle/2;
-  const destination=result==="success"?((360-greenCenter)%360):((540-greenCenter)%360);
+  const rollAngle=((Number(serverWheel.roll_angle_deg)%360)+360)%360;
+  const winningRolls=Number(serverWheel.winning_rolls);
+  const isWinningRoll=Number.isFinite(winningRolls)&&roll<=winningRolls;
+  if(isWinningRoll!==(result==="success")){
+   reject(new Error("Результат и номер серверного броска не совпадают. Ставка уже обработана сервером; не повторяй её."));
+   return;
+  }
+  // pointAt() uses 0° at 12 o'clock and positive clockwise.
+  // Rotate the SVG by the inverse of the exact roll angle so that this
+  // precise point—not a generic WIN/LOSE midpoint—lands under the fixed pointer.
+  const destination=((360-rollAngle)%360+360)%360;
   const from=((wheelRotation%360)+360)%360;
   const delta=(destination-from+360)%360;
   const fast=mode==="fast",turns=fast?2:5,duration=fast?2200:5200;
@@ -83,7 +100,7 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
   rotor.classList.remove("is-spinning");
   rotor.style.removeProperty("--spin-from");rotor.style.removeProperty("--spin-to");
   rotor.style.removeProperty("--spin-duration");
-  // Force style recalculation so the same CSS animation can restart on every click.
+  rotor.style.removeProperty("transform");
   void rotor.getBoundingClientRect();
   paintWheel(pct,serverWheel);
   $("wheelPercent").textContent=pct.toFixed(2)+"%";
@@ -91,21 +108,25 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
   rotor.style.setProperty("--spin-from",from+"deg");
   rotor.style.setProperty("--spin-to",to+"deg");
   rotor.style.setProperty("--spin-duration",duration+"ms");
+  let settled=false,failSafe=null;
   const finish=()=>{
-   if(token!==wheelAnimationToken)return;
-   if(activeWheelAnimation){activeWheelAnimation.onfinish=null;activeWheelAnimation.oncancel=null;activeWheelAnimation=null;}
+   if(settled||token!==wheelAnimationToken)return;
+   settled=true;
+   if(failSafe!==null)clearTimeout(failSafe);
+   rotor.removeEventListener("animationend",onEnd);
+   if(activeWheelAnimation){activeWheelAnimation.onfinish=null;activeWheelAnimation.oncancel=null;activeWheelAnimation.cancel();activeWheelAnimation=null;}
    rotor.classList.remove("is-spinning");
-   rotor.style.transform="rotate("+(((to%360)+360)%360)+"deg)";
    wheelRotation=((to%360)+360)%360;
+   rotor.style.transform="rotate("+wheelRotation+"deg)";
    $("wheelPercent").textContent=pct.toFixed(2)+"%";
    $("wheelCaption").textContent=result==="success"?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";
    resolve();
   };
-  const failSafe=setTimeout(finish,duration+350);
-  rotor.addEventListener("animationend",function onEnd(event){
-   if(event.target!==rotor||event.animationName!=="falcon-wheel-spin")return;
-   rotor.removeEventListener("animationend",onEnd);clearTimeout(failSafe);finish();
-  });
+  const onEnd=event=>{
+   if(event.target===rotor&&event.animationName==="falcon-wheel-spin")finish();
+  };
+  failSafe=setTimeout(finish,duration+500);
+  rotor.addEventListener("animationend",onEnd);
   rotor.classList.add("is-spinning");
  });
 }
