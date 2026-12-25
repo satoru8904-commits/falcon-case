@@ -108,10 +108,12 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
   rotor.style.setProperty("--spin-duration",duration+"ms");
   let settled=false,failSafe=null;
   const finish=()=>{
-   if(settled||token!==wheelAnimationToken)return;
+   if(settled)return;
    settled=true;
    if(failSafe!==null)clearTimeout(failSafe);
    rotor.removeEventListener("animationend",onEnd);
+   // A superseded run releases its own resources without moving the newer wheel.
+   if(token!==wheelAnimationToken){resolve();return;}
    if(activeWheelAnimation){activeWheelAnimation.onfinish=null;activeWheelAnimation.oncancel=null;activeWheelAnimation.cancel();activeWheelAnimation=null;}
    rotor.classList.remove("is-spinning");
    wheelRotation=((to%360)+360)%360;
