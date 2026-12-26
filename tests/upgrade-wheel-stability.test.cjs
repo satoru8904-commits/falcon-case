@@ -5,7 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "upgrade.html"), "utf8");
-const start = html.indexOf("function drawWheel(");
+const start = html.indexOf("function wheelGeometry(");
 const end = html.indexOf("function skinFallback()", start);
 assert.ok(start >= 0 && end > start, "Canvas wheel renderer and animation must exist");
 const wheelSource = html.slice(start, end);
