@@ -13,7 +13,8 @@ test("Upgrade uses Canvas 2D and a stationary probability ring", () => {
   assert.match(html, /id="upgradeWheelCanvas"/);
   assert.match(source, /function drawWheel\(/);
   assert.match(source, /ctx\.arc\(150,150,120/);
-  assert.match(source, /The pointer is stationary at 12 o’clock; only the wheel disc spins/);\n  assert.match(source, /ctx\\.rotate\\(rotation\\*Math\\.PI\\/180\\)/);
+  assert.match(source, /The pointer is stationary at 12 o'clock; only the wheel disc spins/);
+  assert.match(source, /ctx\.rotate\(rotation\*Math\.PI\/180\)/);
   assert.doesNotMatch(html, /id="wheelRotatingGroup"/);
   assert.doesNotMatch(source, /rotor\.animate\(/);
 });
