@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "..", "upgrade.html"), "utf8");
 const start = html.indexOf("function animateServerOutcome(");
 const end = html.indexOf("\nwindow.addEventListener(\"resize\"", start);
-assert.ok(start >= 0 && end > start, "Canvas wheel animation function must exist");
+assert.ok(start >= 0 && end > start, "Upgrade wheel animation function must exist");
 const animationSource = html.slice(start, end);
 
 function wheelFor(chance, roll) {
@@ -49,7 +49,7 @@ function harness() {
   };
 }
 
-test("Canvas wheel completes ten consecutive server-directed spins without reload", async () => {
+test("wheel completes ten consecutive server-directed spins without reload", async () => {
   const h = harness();
   const rolls = [1200, 8200, 2400, 7600, 3100, 9100, 1800, 6900, 4500, 9900];
   for (let i = 0; i < rolls.length; i++) {
@@ -57,7 +57,7 @@ test("Canvas wheel completes ten consecutive server-directed spins without reloa
     const geometry = wheelFor(chance, roll);
     const promise = h.context.spin(result, chance, roll, i % 2 ? "slow" : "fast", geometry);
     h.tick(i * 10000);
-    h.tick(i * 10000 + (i % 2 ? 5600 : 2600) + 1);
+    h.tick(i * 10000 + (i % 2 ? 5601 : 2601));
     await promise;
     const expected = ((geometry.roll_angle_deg % 360) + 360) % 360;
     assert.ok(Math.abs(h.context.markerAngle - expected) < 1e-8, `spin ${i + 1} stops at server angle`);
@@ -78,7 +78,7 @@ test("cancelled stale frame cannot overwrite the next spin", async () => {
   assert.equal(h.draws.length, drawCount);
   h.tick(100); h.tick(2701);
   await Promise.all([first, second]);
-  assert.equal(h.context.markerAngle, b.roll_angle_deg);
+  assert.equal(h.context.markerAngle, ((b.roll_angle_deg % 360) + 360) % 360);
   assert.equal(h.nodes.wheelCaption.textContent, "LOSE · 8200");
   assert.equal(h.frames.size, 0);
   assert.equal(h.timers.size, 0);
@@ -89,14 +89,25 @@ test("watchdog commits exact server angle and cleans pending RAF", async () => {
   const promise = h.context.spin("failed", 10, 9000, "slow", geometry);
   h.fireTimer();
   await promise;
-  assert.equal(h.context.markerAngle, geometry.roll_angle_deg);
+  assert.equal(h.context.markerAngle, ((geometry.roll_angle_deg % 360) + 360) % 360);
   assert.equal(h.nodes.wheelCaption.textContent, "LOSE · 9000");
   assert.equal(h.frames.size, 0);
   assert.equal(h.timers.size, 0);
 });
 
-test("inconsistent server geometry/result is rejected before animation", async () => {
+test("server result remains authoritative; client does not recalculate WIN/LOSE", async () => {
   const h = harness(), geometry = wheelFor(25, 7500);
-  await assert.rejects(h.context.spin("success", 25, 7500, "fast", geometry), /несогласованный результат/);
+  const promise = h.context.spin("success", 25, 7500, "fast", geometry);
+  h.tick(100); h.tick(2701);
+  await promise;
+  assert.equal(h.nodes.wheelCaption.textContent, "WIN · 7500");
+  assert.equal(h.context.markerAngle, ((geometry.roll_angle_deg % 360) + 360) % 360);
+});
+
+test("invalid server geometry is rejected before animation", async () => {
+  const h = harness(), geometry = wheelFor(25, 7500);
+  geometry.win_span_deg = 0;
+  await assert.rejects(h.context.spin("failed", 25, 7500, "fast", geometry), /Некорректная геометрия/);
   assert.equal(h.frames.size, 0);
+  assert.equal(h.timers.size, 0);
 });
