@@ -12,6 +12,7 @@ on:
   push:
     branches:
       - rebuild/hellcase-upgrade-parity-20261226
+      - rebuild/caseforge-inspired-upgrade-20261226
 
 permissions:
   contents: read
