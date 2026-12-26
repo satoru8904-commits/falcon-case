@@ -68,7 +68,7 @@ function createHarness() {
   };
   vm.createContext(context);
   vm.runInContext(
-    'let markerAngle = 270, activeWheelRun = null, wheelRunId = 0;' + wheelSource + "; this.spin = animateServerOutcome; this.angle = () => markerAngle; this.active = () => activeWheelRun;",
+    wheelSource + "; this.spin = animateServerOutcome; this.angle = () => markerAngle; this.active = () => activeWheelRun;",
     context
   );
   return {
