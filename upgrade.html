@@ -442,7 +442,7 @@ async function requestUpgradeAttempt(inventoryIds,targetItemId,balanceKopecks){
  if(!response.ok)throw new Error(data.error||"Не удалось выполнить апгрейд");
  const u=data.upgrade;
  if(!u||(u.result!=="success"&&u.result!=="failed"))throw new Error("Сервер вернул неизвестный исход апгрейда");
- if(u.result==="success"&&(!data.awarded_inventory||Number(data.awarded_inventory.id)!==Number(u.awarded_inventory_id)||Number(data.awarded_inventory.item_id)!==Number(u.target_item_id)))throw new Error("Сервер не подтвердил выдачу скина. Не повторяй ставку; проверь инвентарь.");
+ if(u.result==="success"&&(!data.awarded_inventory||!Number.isSafeInteger(Number(data.awarded_inventory.id))||Number(data.awarded_inventory.id)<1||Number(data.awarded_inventory.id)!==Number(u.awarded_inventory_id)||Number(data.awarded_inventory.item_id)!==Number(targetItemId)))throw new Error("Сервер не подтвердил выдачу скина. Не повторяй ставку; проверь инвентарь.");
  return data;
 }
 async function refreshCatalogKeepingTarget(targetId){
