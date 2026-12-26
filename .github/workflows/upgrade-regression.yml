@@ -11,6 +11,7 @@ on:
       - ".github/workflows/upgrade-regression.yml"
   push:
     branches:
+      - main
       - rebuild/hellcase-upgrade-parity-20261226
 
 permissions:
