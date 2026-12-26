@@ -276,35 +276,28 @@ async function requestUpgradeAttempt(inventoryIds,targetItemId,balanceKopecks){
  return data;
 }
 async function refreshCatalogKeepingTarget(targetId,expected={}){
- // Reconcile the client against the committed server state: consumed inputs must disappear,
- // a winning award must appear, and the balance must reflect the stake.
  const removedIds=(expected.removedIds||[]).map(String),awardedId=expected.awardedInventoryId?String(expected.awardedInventoryId):null;
  const expectedBalance=Number.isSafeInteger(expected.balanceKopecks)?expected.balanceKopecks:null;
- let latest=null,lastError=null,matched=false;
- const delays=[0,400,800,1200,1800,2500,3500,5000];
- for(const delay of delays){
-  if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
-  try{
-   const response=await fetch("/api/upgrade?action=catalog&_refresh="+Date.now(),{credentials:"same-origin",cache:"no-store"});
-   if(response.status===401){location.href="/api/auth/steam";throw new Error("Steam авторизация завершена")}
-   const data=await response.json();if(!response.ok)throw new Error(data.error||"Не удалось обновить инвентарь");
-   latest=data;
-   const inventory=data.inventory||[],ids=new Set(inventory.map(row=>String(row.id)));
-   const inputsRemoved=removedIds.every(id=>!ids.has(id));
-   const awardVisible=!awardedId||ids.has(awardedId);
-   const balanceSynced=expectedBalance===null||Number(data.balance_kopecks)===expectedBalance;
-   if(inputsRemoved&&awardVisible&&balanceSynced){matched=true;break}
-  }catch(error){lastError=error}
- }
- if(!latest)throw lastError||new Error("Не удалось обновить инвентарь");
- catalog=latest;selectedInventoryIds.clear();fillSelect($("sourceSelect"),catalog.inventory);$("sourceSelect").value="";
+ const check=data=>{
+  const inventory=data.inventory||[],ids=new Set(inventory.map(row=>String(row.id)));
+  return removedIds.every(id=>!ids.has(id))&&(!awardedId||ids.has(awardedId))&&(expectedBalance===null||Number(data.balance_kopecks)===expectedBalance);
+ };
+ // Render the first fresh server snapshot immediately; do not block the wheel result on retry delays.
+ const response=await fetch("/api/upgrade?action=catalog&_refresh="+Date.now(),{credentials:"same-origin",cache:"no-store"});
+ if(response.status===401){location.href="/api/auth/steam";throw new Error("Steam авторизация завершена")}
+ const data=await response.json();if(!response.ok)throw new Error(data.error||"Не удалось обновить инвентарь");
+ catalog=data;selectedInventoryIds.clear();fillSelect($("sourceSelect"),catalog.inventory);$("sourceSelect").value="";
  selectedTargetId=catalog.items.some(item=>String(item.id)===String(targetId))?String(targetId):"";
  renderInventory();renderTargets();render();void loadMissingImages();
- if(!matched){
-  setResult("Результат уже обработан сервером. Синхронизация инвентаря/баланса ещё выполняется — не повторяй ставку.");
-  scheduleInventoryReconcile(targetId,{removedIds,awardedInventoryId:awardedId,balanceKopecks:expectedBalance});
+ if(check(data)){
+  inventorySyncPending=false;inventoryReconcileAttempts=0;
+  return;
  }
+ inventorySyncPending=true;$("run").disabled=true;
+ setResult("Результат получен. Синхронизируем инвентарь и баланс…");
+ scheduleInventoryReconcile(targetId,{removedIds,awardedInventoryId:awardedId,balanceKopecks:expectedBalance});
 }
+let inventorySyncPending=false;
 let inventoryReconcileTimer=null,inventoryReconcileAttempts=0;
 function scheduleInventoryReconcile(targetId,expected){
  if(inventoryReconcileTimer)clearTimeout(inventoryReconcileTimer);
@@ -322,7 +315,7 @@ function scheduleInventoryReconcile(targetId,expected){
    selectedInventoryIds.clear();selectedTargetId=catalog.items.some(item=>String(item.id)===String(targetId))?String(targetId):"";
    renderInventory();renderTargets();render();
    if(inputsRemoved&&awardVisible&&balanceSynced){
-    inventoryReconcileAttempts=0;setResult("Инвентарь и баланс синхронизированы с сервером.");return;
+    inventoryReconcileAttempts=0;inventorySyncPending=false;$("run").disabled=false;setResult("Инвентарь и баланс синхронизированы с сервером.");return;
    }
    scheduleInventoryReconcile(targetId,expected);
   }catch(error){scheduleInventoryReconcile(targetId,expected)}
@@ -347,7 +340,7 @@ $("clearInventorySelection").addEventListener("click",()=>{selectedInventoryIds.
 $("targetMultiplier").addEventListener("change",()=>chooseTargetByMultiplier($("targetMultiplier").value));
 document.querySelectorAll("[data-multiplier]").forEach(button=>button.addEventListener("click",()=>{const value=Number(button.dataset.multiplier);$("targetMultiplier").value=String(value);chooseTargetByMultiplier(value)}));
 $("run").addEventListener("click",async()=>{
- if(busy)return;
+ if(busy||inventorySyncPending)return;
  busy=true;$("run").disabled=true;$("result").className="result";
  try{
   await runManualUpgrade();
@@ -356,7 +349,7 @@ $("run").addEventListener("click",async()=>{
   // Never retry an uncertain request: refresh state only to reconcile the server result.
   await load().catch(()=>{});
  }finally{
-  busy=false;$("run").textContent="ЗАПУСТИТЬ АПГРЕЙД";render();
+  busy=false;$("run").textContent="ЗАПУСТИТЬ АПГРЕЙД";$("run").disabled=inventorySyncPending;render();
  }
 });
 
