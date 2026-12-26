@@ -26,7 +26,7 @@ function normalize(angle) {
   return ((angle % 360) + 360) % 360;
 }
 
-function createHarness() {
+function formatRoll(value) { const n = String(Math.max(0, Math.min(10000, Math.trunc(Number(value) || 0)))).padStart(4, "0"); return n.slice(0, -3) + " " + n.slice(-3); }\n\nfunction createHarness() {
   let nextId = 1;
   const frames = new Map();
   const timers = new Map();
