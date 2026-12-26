@@ -151,7 +151,7 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
   const expectedSpan=winningRolls*360/WHEEL_TICK_SPACE;
   const expectedRollAngle=roll*360/WHEEL_TICK_SPACE;
   const angleError=Math.abs(((Number(serverWheel.roll_angle_deg)-expectedRollAngle+540)%360)-180);
-  const expectedResult=roll<=winningRolls?"success":"failed";
+  const expectedResult=roll<winningRolls?"success":"failed";
   if(!Number.isInteger(winningRolls)||winningRolls<1||winningRolls>WHEEL_TICK_SPACE||
      Math.abs(Number(serverWheel.win_span_deg)-expectedSpan)>0.0001||
      angleError>0.0001||winningRolls!==Math.floor(pct*10000)||result!==expectedResult){
