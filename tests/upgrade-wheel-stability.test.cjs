@@ -26,7 +26,9 @@ function normalize(angle) {
   return ((angle % 360) + 360) % 360;
 }
 
-function formatRoll(value) { const n = String(Math.max(0, Math.min(10000, Math.trunc(Number(value) || 0)))).padStart(4, "0"); return n.slice(0, -3) + " " + n.slice(-3); }\n\nfunction createHarness() {
+function formatRoll(value) { const n = String(Math.max(0, Math.min(10000, Math.trunc(Number(value) || 0)))).padStart(4, "0"); return n.slice(0, -3) + " " + n.slice(-3); }
+
+function createHarness() {
   let nextId = 1;
   const frames = new Map();
   const timers = new Map();
@@ -101,7 +103,7 @@ test("ten consecutive spins stop at each exact server-provided roll angle", asyn
     await pending;
     assert.ok(Math.abs(h.context.angle() - normalize(wheel.roll_angle_deg)) < 1e-8, "spin " + (i + 1) + " must end on the server roll");
     assert.equal(h.context.active(), null);
-    assert.equal(h.nodes.wheelCaption.textContent, (result === "success" ? "WIN · " : "LOSE · ") + String(roll).padStart(4, "0").replace(/^(\d) (\d{3})$/, "$1 $2"));
+    assert.equal(h.nodes.wheelCaption.textContent, (result === "success" ? "WIN · " : "LOSE · ") + formatRoll(roll);
     assert.equal(h.frames.size, 0);
     assert.equal(h.timers.size, 0);
     time += duration + 100;
