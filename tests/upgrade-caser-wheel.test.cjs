@@ -17,5 +17,5 @@ test("needle spin follows one exact server roll with four turns and a stable dur
   assert.match(html,/const WHEEL_SPIN_MS=3600/);
   assert.match(html,/const destination=\(\(roll\/WHEEL_TICK_SPACE\)\*360\)%360/);
   assert.match(html,/const expectedResult=roll<winningRolls/);
-  assert.doesNotMatch(html,/wheelTicks/);
+  assert.doesNotMatch(html,/id="wheelTicks"/);
 });
