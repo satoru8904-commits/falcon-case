@@ -159,6 +159,7 @@ function drawWheel(chance,serverWheel,rotation=wheelRotation){
  ctx.beginPath();ctx.arc(150,150,7,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#54f58b";ctx.stroke();
 }
 function paintWheel(chance,serverWheel){drawWheel(chance,serverWheel,wheelRotation);}
+window.addEventListener("resize",()=>paintWheel(Number(lastOutcome?.chance||0)));
 function formatRoll(value){const n=String(Math.max(0,Math.min(10000,Math.trunc(Number(value)||0)))).padStart(4,"0");return n.slice(0,-3)+" "+n.slice(-3);}
 function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
  return new Promise((resolve,reject)=>{
