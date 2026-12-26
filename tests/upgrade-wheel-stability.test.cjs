@@ -68,7 +68,7 @@ function createHarness() {
   };
   vm.createContext(context);
   vm.runInContext(
-    wheelSource + "; this.spin = animateServerOutcome; this.angle = () => markerAngle; this.active = () => activeWheelRun;",
+    wheelSource + "; this.spin = animateServerOutcome; this.angle = () => markerAngle; this.active = () => activeWheelRun; this.geometry = wheelGeometry;",
     context
   );
   return {
@@ -85,6 +85,12 @@ function createHarness() {
     }
   };
 }
+
+test("Canvas sector uses exact server-provided start and span", () => {
+  const h = createHarness();
+  const serverWheel = { winning_rolls: 2500, win_start_deg: 201.125, win_span_deg: 89.75, roll_angle_deg: 246.5 };
+  assert.deepEqual(h.context.geometry(25, serverWheel), { wins: 2500, span: 89.75, start: 201.125 });
+});
 
 test("ten consecutive spins stop at each exact server-provided roll angle", async () => {
   const h = createHarness();
