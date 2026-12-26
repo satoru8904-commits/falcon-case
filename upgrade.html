@@ -34,10 +34,10 @@ header{background:#080d12d9;backdrop-filter:blur(14px);border-bottom:1px solid #
 .head .eyebrow{font-size:11px;letter-spacing:.18em}
 .head h1{font-size:clamp(32px,4vw,46px);letter-spacing:-.045em}
 .head p{font-size:14px}
-.upgrade{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(330px,.92fr);grid-template-areas:"balance balance" "wheel slots" "wheel multiplier" "slider multiplier" "run modes" "chance chance" "result result" "inventory inventory" "catalog catalog" "autopanel autopanel" "note note" "empty empty";gap:14px;padding:20px;border:1px solid #2a3949;border-radius:22px;background:linear-gradient(145deg,#121c25f5,#0c131bf5);box-shadow:0 24px 70px #0007}
+.upgrade{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(330px,.92fr);grid-template-areas:"balance balance" "spin slots" "wheel multiplier" "slider multiplier" "run modes" "chance chance" "result result" "inventory inventory" "catalog catalog" "autopanel autopanel" "note note" "empty empty";gap:14px;padding:20px;border:1px solid #2a3949;border-radius:22px;background:linear-gradient(145deg,#121c25f5,#0c131bf5);box-shadow:0 24px 70px #0007}
 .balance-line{grid-area:balance;text-align:left;margin:0;padding:0 2px 12px;border-bottom:1px solid #293746}
 .balance-line b{margin-left:8px;font-size:20px}
-.spin-toggle-row{grid-area:wheel;align-self:start;justify-content:flex-end;margin:0 0 -8px}
+.spin-toggle-row{grid-area:spin;align-self:start;justify-content:flex-end;margin:0 0 -8px}
 .wheel-wrap{grid-area:wheel;align-self:center;margin:12px auto;width:100%;min-height:340px}
 .chance-wheel{width:min(390px,78vw);filter:drop-shadow(0 14px 24px #0008)}
 .wheel-core{inset:20%;border:7px solid #1b2a34;background:radial-gradient(circle at 40% 30%,#203a2d,#0b1219 72%);box-shadow:inset 0 0 35px #000b,0 0 0 1px #7bf0a32a}
@@ -83,8 +83,8 @@ header{background:#080d12d9;backdrop-filter:blur(14px);border-bottom:1px solid #
  .wheel-wrap{min-height:390px}
 }
 @media(max-width:820px){
- .upgrade{grid-template-columns:minmax(0,1fr);grid-template-areas:"balance" "wheel" "slots" "slider" "run" "multiplier" "modes" "autopanel" "chance" "result" "inventory" "catalog" "note" "empty";padding:14px;gap:12px}
- .spin-toggle-row{grid-area:wheel;justify-content:flex-end;margin:0 4px -14px;z-index:1}
+ .upgrade{grid-template-columns:minmax(0,1fr);grid-template-areas:"balance" "spin" "wheel" "slots" "slider" "run" "multiplier" "modes" "autopanel" "chance" "result" "inventory" "catalog" "note" "empty";padding:14px;gap:12px}
+ .spin-toggle-row{grid-area:spin;justify-content:flex-end;margin:0 4px -14px;z-index:1}
  .wheel-wrap{min-height:0;margin:0 auto}
  .chance-wheel{width:min(340px,78vw)}
  .slots{grid-template-columns:1fr 1fr}
