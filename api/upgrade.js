@@ -83,7 +83,7 @@ async function catalog(req,res){
  const session=readSession(req);if(!session)return json(res,401,{error:"Steam sign-in required"});
  const params=req.query||{};
  const name=String(params.name||"").trim().slice(0,80);
- const CATALOG_MIN_RUB=20,CATALOG_MAX_RUB=500000,CACHE_TTL_MS=120000;
+ const CATALOG_MIN_RUB=10,CATALOG_MAX_RUB=500000,CACHE_TTL_MS=120000;
  const requestedMin=params.min_price==null||String(params.min_price).trim()===""?CATALOG_MIN_RUB:Number(params.min_price);
  const requestedMax=params.max_price==null||String(params.max_price).trim()===""?CATALOG_MAX_RUB:Number(params.max_price);
  if(!Number.isFinite(requestedMin)||!Number.isFinite(requestedMax)||requestedMax<requestedMin)return json(res,400,{error:"Invalid price filter"});
