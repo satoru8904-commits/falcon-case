@@ -5,14 +5,17 @@ const path = require("node:path");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "upgrade.html"), "utf8");
 
-test("Upgrade uses a visible roulette face with 120 rotating ticks and a fixed pointer", () => {
-  assert.match(html, /id="wheelTicks"/);
-  assert.match(html, /for\(let i=0;i<120;i\+\+\)/);
-  assert.match(html, /class="wheel-pointer"/);
+test("Upgrade exposes a responsive Canvas wheel", () => {
+  assert.match(html, /id="upgradeWheelCanvas"/);
   assert.match(html, /\.chance-wheel\{width:min\(330px,78vw\)/);
+  assert.match(html, /getContext\("2d"\)/);
+  assert.match(html, /function drawWheel\(/);
 });
 
-test("slow and fast modes have distinct, visible spin durations", () => {
-  assert.match(html, /const turns=reducedMotion\?1:\(mode==="fast"\?3:8\)/);
-  assert.match(html, /const duration=reducedMotion\?850:\(mode==="fast"\?2700:6500\)/);
+test("wheel stop is derived from the server-provided roll angle", () => {
+  assert.match(html, /const wins=Number\(serverWheel\.winning_rolls\)/);
+  assert.match(html, /target=Number\(serverWheel\.roll_angle_deg\)/);
+  assert.match(html, /markerAngle=normalize\(target\)/);
+  assert.match(html, /result==="success"\?"WIN · "/);
+  assert.doesNotMatch(html, /result!==\(roll<=wins\?"success":"failed"\)/);
 });
