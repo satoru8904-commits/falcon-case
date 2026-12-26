@@ -82,6 +82,7 @@ document.getElementById('caseAudioToggle').addEventListener('click',()=>{caseAud
 
 async function playOpeningRoulette(wins){
  const shell=document.getElementById('rouletteShell'),art=document.getElementById('art'),flash=document.getElementById('openFlash');
+ if(caseAudio.enabled){caseTheme();caseWhoosh();}
  shell.className='roulette-shell active';shell.innerHTML='<div class="roulette-title">FALCON DROP SYSTEM · РУЛЕТКА</div>';
  art.classList.add('charging');await sleep(950);art.classList.remove('charging');art.classList.add('burst');flash.classList.remove('go');void flash.offsetWidth;flash.classList.add('go');await sleep(520);art.classList.remove('burst');
  const pool=activePrizePool();
@@ -111,7 +112,9 @@ async function playOpeningRoulette(wins){
   const trackRect=track.getBoundingClientRect(),cellRect=cell.getBoundingClientRect();const cellCenter=cellRect.left-trackRect.left+cellRect.width/2;const target=viewport.clientWidth/2-cellCenter;
   track.style.transition='none';track.style.transform='translate3d(0,0,0)';void track.offsetWidth;
   await sleep(80);track.style.transition='transform 5.2s cubic-bezier(.08,.78,.12,1)';track.style.transform='translate3d('+target+'px,0,0)';
-  await sleep(5350);cell.classList.add('winner');
+  const stopTicks=watchRouletteTicks(track,viewport);
+  try{await sleep(5350);}finally{if(stopTicks)stopTicks();}
+  cell.classList.add('winner');
  }));
  await sleep(500);if(caseAudio.enabled)caseChime();shell.classList.remove('active');
 }
@@ -123,7 +126,7 @@ function update(){document.getElementById('summary').textContent=amount+' '+(amo
 document.querySelectorAll('.count').forEach(b=>b.addEventListener('click',()=>{if(busy)return;amount=Math.min(MAX_CASES_PER_OPEN,Number(b.dataset.count));document.querySelectorAll('.count').forEach(x=>x.classList.toggle('active',x===b));update()}));
 document.getElementById('open').addEventListener('click',async()=>{
  if(!isAuthenticated){location.href='/api/auth/steam';return}
- if(busy)return;busy=true;
+ if(busy)return;unlockCaseAudio();busy=true;
  const btn=document.getElementById('open');btn.disabled=true;btn.textContent='ОТКРЫВАЕМ...';
  document.getElementById('results').classList.remove('show');
  const balanceMessage=document.getElementById('balanceMessage');balanceMessage.classList.remove('show');balanceMessage.textContent='';
