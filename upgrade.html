@@ -162,19 +162,22 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
   const pct=Number(chance),roll=Number(rollNumber);
   if(!wheelCanvas||!wheelCtx){reject(new Error("Canvas рулетки не поддерживается браузером"));return;}
   if(!Number.isFinite(pct)||pct<=0||pct>75||(result!=="success"&&result!=="failed")){reject(new Error("Сервер вернул некорректный исход апгрейда"));return;}
-  if(!serverWheel||!Number.isFinite(Number(serverWheel.roll_angle_deg))||!Number.isFinite(Number(serverWheel.win_start_deg))||!Number.isFinite(Number(serverWheel.win_span_deg))||!Number.isInteger(roll)||roll<1||roll>10000){reject(new Error("Нет точной серверной геометрии рулетки"));return;}
+  // The server is authoritative. Never cancel a paid attempt merely because
+  // client-side rounding differs; animate to the exact angle returned by API.
+  if(!serverWheel||!Number.isFinite(Number(serverWheel.roll_angle_deg))||!Number.isFinite(Number(serverWheel.win_start_deg))||!Number.isFinite(Number(serverWheel.win_span_deg))||!Number.isInteger(roll)||roll<0||roll>10000){reject(new Error("Сервер не вернул координату результата рулетки"));return;}
   const wins=Number(serverWheel.winning_rolls),start=Number(serverWheel.win_start_deg),span=Number(serverWheel.win_span_deg),target=Number(serverWheel.roll_angle_deg);
-  const expected=start+(roll-.5)*.036,error=Math.abs(((target-expected+540)%360)-180);
-  if(!Number.isInteger(wins)||wins<1||wins>10000||Math.abs(span-wins*.036)>.0001||error>.0001||wins!==Math.round(pct*100)||result!==(roll<=wins?"success":"failed")){reject(new Error("Серверный roll и сектор рулетки не совпадают"));return;}
+  if(!Number.isInteger(wins)||wins<1||wins>10000||!Number.isFinite(start)||!Number.isFinite(span)||span<=0||span>360){reject(new Error("Некорректная геометрия результата рулетки"));return;}
   if(activeWheelRun)activeWheelRun.cancel();
   const id=++wheelRunId,normalize=n=>((n%360)+360)%360;
   const from=normalize(markerAngle),offset=normalize(target-from);
   const reduced=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const turns=reduced?1:(mode==="fast"?3:7),duration=reduced?900:(mode==="fast"?2600:5600);
-  const delta=turns*360+offset,finalAngle=normalize(from+delta);
-  let raf=0,timer=0,started=0,done=false;
+  const delta=turns*360+offset;
+  let raf=0,timer=0,started=null,done=false;
   $("wheelPercent").textContent=formatRoll(roll);$("wheelCaption").textContent="МАРКЕР В ДВИЖЕНИИ";
-  const cleanup=()=>{if(raf)cancelAnimationFrame(raf);if(timer)clearTimeout(timer);raf=0;timer=0;};
+  const requestFrame=window.requestAnimationFrame?window.requestAnimationFrame.bind(window):(fn=>setTimeout(()=>fn(Date.now()),16));
+  const cancelFrame=window.cancelAnimationFrame?window.cancelAnimationFrame.bind(window):clearTimeout;
+  const cleanup=()=>{if(raf)cancelFrame(raf);if(timer)clearTimeout(timer);raf=0;timer=0;};
   const finish=commit=>{
    if(done)return;done=true;cleanup();if(activeWheelRun&&activeWheelRun.id===id)activeWheelRun=null;
    if(commit&&id===wheelRunId){markerAngle=normalize(target);drawWheel(pct,serverWheel,markerAngle);$("wheelPercent").textContent=formatRoll(roll);$("wheelCaption").textContent=result==="success"?"WIN · "+formatRoll(roll):"LOSE · "+formatRoll(roll);}
@@ -182,12 +185,16 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
   };
   activeWheelRun={id,cancel:()=>finish(false)};
   const frame=now=>{
-   if(done||id!==wheelRunId)return;if(!started)started=now;
+   if(done||id!==wheelRunId)return;if(started===null)started=now;
    const p=Math.min(1,Math.max(0,(now-started)/duration)),eased=1-Math.pow(1-p,5);
    markerAngle=normalize(from+delta*eased);drawWheel(pct,serverWheel,markerAngle);
-   if(p>=1)finish(true);else raf=requestAnimationFrame(frame);
+   if(p>=1)finish(true);else raf=requestFrame(frame);
   };
-  drawWheel(pct,serverWheel,from);raf=requestAnimationFrame(frame);timer=setTimeout(()=>finish(true),duration+1200);
+  drawWheel(pct,serverWheel,from);
+  raf=requestFrame(frame);
+  // Backgrounded mobile tabs may throttle animation frames; this watchdog
+  // always commits the exact server stop and releases the spin lock.
+  timer=setTimeout(()=>finish(true),duration+1800);
  });
 }
 window.addEventListener("resize",()=>paintWheel(Number(lastOutcome?.chance||0)));
