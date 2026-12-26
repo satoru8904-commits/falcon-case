@@ -25,13 +25,13 @@
 .auto-log .win{color:var(--green)}.auto-log .lose{color:#ff9d9d}
 @media(max-width:620px){.auto-grid{grid-template-columns:1fr 1fr}.multiplier-preset,.mode-tab{padding:10px 7px}}
 </style></head><body><header><div class="wrap nav"><a class="brand" href="./index.html">FALCON <span>CASE</span></a><a class="back" href="./account.html">АККАУНТ / БАЛАНС</a></div></header>
-<main class="wrap"><div class="head"><div class="eyebrow">FALCON CASE / ITEM LAB</div><h1>UPGRADE</h1><p>Выбери предмет из инвентаря и цель дороже</p></div>
+<main class="wrap"><div class="head"><div class="eyebrow">FALCON CASE / ITEM LAB</div><h1>UPGRADE</h1><p>Выбери один или несколько предметов, баланс и целевой скин</p></div>
 <section class="upgrade"><div class="balance-line">Доступный баланс: <b id="balance">—</b></div>
 <div class="spin-toggle-row"><button type="button" class="spin-toggle" id="spinModeToggle" aria-label="Включить быстрый режим прокрутки" aria-pressed="false" title="Медленный режим">⚡</button></div><div class="wheel-wrap"><div class="chance-wheel" id="chanceWheel" role="img" aria-label="Рулетка апгрейда: зелёная зона — WIN, красная — LOSE"><svg class="wheel-svg" id="wheelSvg" viewBox="0 0 300 300" aria-hidden="true"><g id="wheelRotatingGroup" class="wheel-rotating-group"><circle cx="150" cy="150" r="120" class="wheel-red"/><path id="wheelGreen" class="wheel-green" d=""/><g id="wheelTicks" aria-hidden="true"></g></g><path class="wheel-pointer" d="M150 13 L136 38 L164 38 Z"/><circle id="wheelMarker" class="wheel-marker-svg" cx="150" cy="30" r="7"/></svg><div class="wheel-core"><div class="wheel-percent" id="wheelPercent">—</div><div class="wheel-caption" id="wheelCaption">ШАНС УСПЕХА</div></div></div></div>
 <div class="balance-slider-box"><div class="balance-slider-head"><label for="balanceInput">ДОБАВИТЬ С БАЛАНСА</label><strong id="balanceAmount">0,00 ₽</strong></div><input id="balanceInput" class="balance-slider" type="range" min="0" max="0" step="0.01" value="0" disabled aria-label="Сумма добавления с баланса"><div class="balance-slider-foot"><span>0 ₽</span><span id="balanceMax">0 ₽</span></div></div>
 <button class="run" id="run" disabled>ПОПРОБОВАТЬ UPGRADE</button>
 <div class="slots"><div class="slot"><div><div class="symbol" id="fromIcon">🎒</div><b id="fromName">Твой предмет</b><small id="fromValue">Загружаем инвентарь…</small></div></div><div class="arrow">➜</div><div class="slot"><div><div class="symbol" id="toIcon">💎</div><b id="toName">Целевой предмет</b><small id="toValue">Выбери предмет дороже</small></div></div></div>
-<section class="inventory-picker"><div class="picker-head"><strong>ТВОЙ ИНВЕНТАРЬ</strong><span id="inventoryCount">Загрузка…</span></div><div class="inventory-grid" id="inventoryGrid"><div class="picker-empty">Загружаем твои скины…</div></div><select id="sourceSelect" hidden disabled><option value="">Без скина</option></select><small style="color:var(--muted)">Входной скин не выбирается автоматически. Нажми на конкретный предмет, который готов списать, или оставь «Только баланс». После результата выбор сбрасывается.</small></section><section class="prize-picker"><div class="picker-head"><strong>РЕАЛЬНЫЕ СКИНЫ CS2</strong><span id="prizeCount">Загрузка рынка…</span></div><div class="picker-filters"><input id="prizeSearch" type="search" placeholder="Поиск по названию…" aria-label="Поиск приза по названию"><select id="priceSort" aria-label="Сортировка по цене"><option value="desc">Сначала дорогие</option><option value="asc" selected>Сначала дешёвые</option></select><input id="priceMin" type="number" min="0" step="1" inputmode="decimal" placeholder="Цена от ₽" aria-label="Минимальная цена"><input id="priceMax" type="number" min="0" step="1" inputmode="decimal" placeholder="Цена до ₽" aria-label="Максимальная цена"></div><div class="prize-grid" id="prizeGrid"><div class="picker-empty">Загружаем призы…</div></div></section>
+<section class="inventory-picker"><div class="picker-head"><strong>ТВОЙ ИНВЕНТАРЬ</strong><span id="inventoryCount">Загрузка…</span></div><div style="display:flex;gap:8px;margin:-3px 0 10px"><button type="button" class="multiplier-preset" id="selectAllInventory">ВЫБРАТЬ ВСЁ</button><button type="button" class="multiplier-preset" id="clearInventorySelection">СБРОСИТЬ</button></div><div class="inventory-grid" id="inventoryGrid"><div class="picker-empty">Загружаем твои скины…</div></div><select id="sourceSelect" hidden disabled><option value="">Без скина</option></select><small style="color:var(--muted)">Входной скин не выбирается автоматически. Можно выбрать несколько предметов одновременно. Все отмеченные предметы списываются одной атомарной попыткой; «Только баланс» сбрасывает выбор.</small></section><section class="prize-picker"><div class="picker-head"><strong>РЕАЛЬНЫЕ СКИНЫ CS2</strong><span id="prizeCount">Загрузка рынка…</span></div><div class="picker-filters"><input id="prizeSearch" type="search" placeholder="Поиск по названию…" aria-label="Поиск приза по названию"><select id="priceSort" aria-label="Сортировка по цене"><option value="desc">Сначала дорогие</option><option value="asc" selected>Сначала дешёвые</option></select><input id="priceMin" type="number" min="0" step="1" inputmode="decimal" placeholder="Цена от ₽" aria-label="Минимальная цена"><input id="priceMax" type="number" min="0" step="1" inputmode="decimal" placeholder="Цена до ₽" aria-label="Максимальная цена"></div><div class="prize-grid" id="prizeGrid"><div class="picker-empty">Загружаем призы…</div></div></section>
 
 <section class="multiplier-panel">
  <div class="multiplier-head"><strong>МНОЖИТЕЛЬ АПГРЕЙДА</strong><span id="actualMultiplier">—</span></div>
@@ -64,7 +64,7 @@
 <div class="chance" id="chance">Выбери предметы</div><div class="result" id="result" role="status" aria-live="polite"></div>
 <p class="note">Результат и шанс каждой попытки рассчитывает сервер. При неудаче использованная ставка списывается; при успехе целевой предмет поступает в инвентарь. Автоапгрейд выполняет отдельные подтверждённые сервером попытки и ограничивается заданным лимитом расхода.</p><div class="empty" id="empty" hidden></div></section></main>
 <script>
-const $=id=>document.getElementById(id);let catalog={balance_kopecks:0,items:[],inventory:[],market:null},busy=false,selectedTargetId="",spinMode="slow",lastOutcome=null,upgradeMode="manual",autoStopRequested=false;
+const $=id=>document.getElementById(id);let catalog={balance_kopecks:0,items:[],inventory:[],market:null},busy=false,selectedTargetId="",spinMode="slow",lastOutcome=null,upgradeMode="manual",autoStopRequested=false,selectedInventoryIds=new Set();
 function buildWheelTicks(){
  const group=$("wheelTicks");
  if(!group||group.childElementCount)return;
@@ -107,7 +107,8 @@ async function loadMissingImages(){
 }
 const money=k=>(Number(k||0)/100).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽";
 const rubles=k=>(Number(k||0)/100).toLocaleString("ru-RU",{maximumFractionDigits:2})+" ₽";
-function source(){return catalog.inventory.find(x=>String(x.id)===$("sourceSelect").value)||null}
+function selectedSources(){return catalog.inventory.filter(row=>selectedInventoryIds.has(String(row.id)))}
+function source(){const rows=selectedSources();if(!rows.length)return null;return {id:rows[0].id,ids:rows.map(row=>row.id),item:{name:rows.map(row=>row.item.name).join(" + "),market_price_kopecks:rows.reduce((sum,row)=>sum+Number(row.item.market_price_kopecks||0),0)}}}
 function target(){return catalog.items.find(x=>String(x.id)===selectedTargetId)||null}
 function stake(){const n=Number($("balanceInput").value||0);return Number.isFinite(n)&&n>=0?Math.round(n*100):0}
 function setResult(t,error=false){$("result").textContent=t;$("result").className="result show"+(error?" error":"")}
@@ -284,18 +285,20 @@ function fillSelect(el,rows){
 }
 function renderInventory(){
  const grid=$("inventoryGrid");grid.replaceChildren();
- $("inventoryCount").textContent=catalog.inventory.length+" скинов";
- const cash=document.createElement("button");cash.type="button";cash.className="inventory-card"+(!$("sourceSelect").value?" selected":"");cash.setAttribute("aria-pressed",String(!$("sourceSelect").value));
+ const selected=selectedSources(),sum=selected.reduce((value,row)=>value+Number(row.item.market_price_kopecks||0),0);
+ $("inventoryCount").textContent=selected.length+" выбрано · "+money(sum)+" / "+catalog.inventory.length+" всего";
+ const cash=document.createElement("button");cash.type="button";cash.className="inventory-card"+(!selected.length?" selected":"");cash.setAttribute("aria-pressed",String(!selected.length));
  const cashIcon=document.createElement("div");cashIcon.className="prize-placeholder";cashIcon.textContent="₽";
  const cashName=document.createElement("b");cashName.textContent="Только баланс";
- const cashPrice=document.createElement("small");cashPrice.textContent="Ставка от 10 ₽";
- cash.append(cashIcon,cashName,cashPrice);cash.onclick=()=>{$("sourceSelect").value="";renderInventory();render()};grid.append(cash);
- if(!catalog.inventory.length){const e=document.createElement("div");e.className="picker-empty";e.textContent="Других скинов пока нет. Для апгрейда можно использовать баланс от 10 ₽.";grid.append(e);return}
+ const cashPrice=document.createElement("small");cashPrice.textContent="Сбросить предметы";
+ cash.append(cashIcon,cashName,cashPrice);cash.onclick=()=>{selectedInventoryIds.clear();$("sourceSelect").value="";renderInventory();render()};grid.append(cash);
+ if(!catalog.inventory.length){const e=document.createElement("div");e.className="picker-empty";e.textContent="Инвентарь пуст. Можно использовать баланс от 10 ₽.";grid.append(e);return}
  for(const row of catalog.inventory){
-  const card=document.createElement("button");card.type="button";card.className="inventory-card"+(String(row.id)===$("sourceSelect").value?" selected":"");card.setAttribute("aria-pressed",String(String(row.id)===$("sourceSelect").value));
+  const chosen=selectedInventoryIds.has(String(row.id));
+  const card=document.createElement("button");card.type="button";card.className="inventory-card"+(chosen?" selected":"");card.setAttribute("aria-pressed",String(chosen));
   if(row.item.image_url){const img=document.createElement("img");img.src=row.item.image_url;img.alt="";img.loading="lazy";img.onerror=()=>{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(row.item.name);img.replaceWith(p)};card.append(img)}else{const p=document.createElement("div");p.className="prize-placeholder";p.textContent=skinFallback(row.item.name);card.append(p)}
-  const name=document.createElement("b");name.textContent=row.item.name;const price=document.createElement("small");price.textContent=rubles(row.item.market_price_kopecks);card.append(name,price);
-  card.onclick=()=>{$("sourceSelect").value=String(row.id);renderInventory();render()};
+  const name=document.createElement("b");name.textContent=(chosen?"✓ ":"")+row.item.name;const price=document.createElement("small");price.textContent=rubles(row.item.market_price_kopecks);card.append(name,price);
+  card.onclick=()=>{if(selectedInventoryIds.has(String(row.id)))selectedInventoryIds.delete(String(row.id));else selectedInventoryIds.add(String(row.id));$("sourceSelect").value=selectedSources()[0]?String(selectedSources()[0].id):"";lastOutcome=null;renderInventory();render()};
   grid.append(card);
  }
 }
@@ -360,8 +363,8 @@ function chooseTargetByMultiplier(value){
  if(!candidates.length){setResult("В загруженном каталоге нет цели для этого множителя. Измени множитель или диапазон цены.",true);return}
  selectedTargetId=String(candidates[0].id);lastOutcome=null;renderTargets();render();setResult("Подобрана цель x"+(Number(candidates[0].market_price_kopecks)/total).toFixed(2)+": "+candidates[0].name);
 }
-async function requestUpgradeAttempt(inventoryId,targetItemId,balanceKopecks){
- const response=await fetch("/api/upgrade?action=attempt",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({inventoryId,targetItemId,balanceKopecks,requestId:crypto.randomUUID()})});
+async function requestUpgradeAttempt(inventoryIds,targetItemId,balanceKopecks){
+ const response=await fetch("/api/upgrade?action=attempt",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({inventoryIds,targetItemId,balanceKopecks,requestId:crypto.randomUUID()})});
  const data=await response.json();
  if(!response.ok)throw new Error(data.error||"Не удалось выполнить апгрейд");
  const u=data.upgrade;
@@ -373,7 +376,7 @@ async function refreshCatalogKeepingTarget(targetId){
  const response=await fetch("/api/upgrade?action=catalog",{credentials:"same-origin",cache:"no-store"});
  if(response.status===401){location.href="/api/auth/steam";throw new Error("Steam авторизация завершена")}
  const data=await response.json();if(!response.ok)throw new Error(data.error||"Не удалось обновить инвентарь");
- catalog=data;fillSelect($("sourceSelect"),catalog.inventory);$("sourceSelect").value="";
+ catalog=data;selectedInventoryIds.clear();fillSelect($("sourceSelect"),catalog.inventory);$("sourceSelect").value="";
  selectedTargetId=catalog.items.some(item=>String(item.id)===String(targetId))?String(targetId):"";
  renderInventory();renderTargets();render();void loadMissingImages();
 }
@@ -388,7 +391,7 @@ async function runManualUpgrade(){
  const s=source(),t=target(),extra=stake();
  if((!s&&extra<=0)||((s?Number(s.item.market_price_kopecks):0)+extra<1000)||!t){setResult("Выбери скин или внеси ставку минимум 10 ₽.",true);return}
  if(extra>catalog.balance_kopecks){setResult("На балансе недостаточно средств.",true);return}
- const data=await requestUpgradeAttempt(s?s.id:null,t.id,extra),u=data.upgrade;
+ const data=await requestUpgradeAttempt(s?s.ids:[],t.id,extra),u=data.upgrade;
  $("run").textContent="РУЛЕТКА ОСТАНАВЛИВАЕТСЯ…";
  await animateServerOutcome(u.result,u.chance,u.roll_number,spinMode,data.wheel);
  lastOutcome={result:u.result,chance:Number(u.chance),roll:Number(u.roll_number)};
@@ -417,7 +420,7 @@ async function runAutoUpgrade(){
   const currentTarget=catalog.items.find(item=>String(item.id)===String(targetId));
   if(!currentTarget){stopReason="Целевой предмет больше недоступен в каталоге.";break}
   $("run").textContent="АВТОАПГРЕЙД "+i+"/"+plays;
-  const data=await requestUpgradeAttempt(null,targetId,bet),u=data.upgrade;
+  const data=await requestUpgradeAttempt([],targetId,bet),u=data.upgrade;
   await animateServerOutcome(u.result,u.chance,u.roll_number,spinMode,data.wheel);
   completed++;spent+=bet;lastOutcome={result:u.result,chance:Number(u.chance),roll:Number(u.roll_number)};
   addAutoLog(i,u.result,u.chance,u.target_item_name||currentTarget.name,bet);
@@ -431,6 +434,8 @@ async function runAutoUpgrade(){
  }
  setResult("Автоапгрейд завершён: "+completed+" попыток, расход "+money(spent)+". "+stopReason);
 }
+$("selectAllInventory").addEventListener("click",()=>{selectedInventoryIds=new Set(catalog.inventory.map(row=>String(row.id)));renderInventory();render()});
+$("clearInventorySelection").addEventListener("click",()=>{selectedInventoryIds.clear();renderInventory();render()});
 $("manualMode").addEventListener("click",()=>{if(!busy)setUpgradeMode("manual")});
 $("autoMode").addEventListener("click",()=>{if(!busy)setUpgradeMode("auto")});
 $("stopAuto").addEventListener("click",()=>{autoStopRequested=true;$("stopAuto").textContent="ОСТАНОВКА ЗАПРОШЕНА";$("stopAuto").disabled=true});
