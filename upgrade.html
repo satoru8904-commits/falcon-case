@@ -275,13 +275,49 @@ async function requestUpgradeAttempt(inventoryIds,targetItemId,balanceKopecks){
  if(u.result==="success"&&(!data.awarded_inventory||!Number.isSafeInteger(Number(data.awarded_inventory.id))||Number(data.awarded_inventory.id)<1||Number(data.awarded_inventory.id)!==Number(u.awarded_inventory_id)||Number(data.awarded_inventory.item_id)!==Number(targetItemId)))throw new Error("Сервер не подтвердил выдачу скина. Не повторяй ставку; проверь инвентарь.");
  return data;
 }
-async function refreshCatalogKeepingTarget(targetId){
- const response=await fetch("/api/upgrade?action=catalog",{credentials:"same-origin",cache:"no-store"});
- if(response.status===401){location.href="/api/auth/steam";throw new Error("Steam авторизация завершена")}
- const data=await response.json();if(!response.ok)throw new Error(data.error||"Не удалось обновить инвентарь");
- catalog=data;selectedInventoryIds.clear();fillSelect($("sourceSelect"),catalog.inventory);$("sourceSelect").value="";
+async function refreshCatalogKeepingTarget(targetId,awardedInventoryId=null){
+ // PostgREST may briefly serve a read before the RPC's inventory insert is visible.
+ // Poll the authoritative catalog instead of making the user reload the page.
+ let lastError=null,latest=null;
+ const delays=[0,350,700,1200,1800,2500];
+ for(const delay of delays){
+  if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+  try{
+   const response=await fetch("/api/upgrade?action=catalog&_refresh="+Date.now(),{credentials:"same-origin",cache:"no-store"});
+   if(response.status===401){location.href="/api/auth/steam";throw new Error("Steam авторизация завершена")}
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"Не удалось обновить инвентарь");
+   latest=data;
+   const hasAward=!awardedInventoryId||(data.inventory||[]).some(row=>String(row.id)===String(awardedInventoryId));
+   if(hasAward)break;
+  }catch(error){lastError=error}
+ }
+ if(!latest){throw lastError||new Error("Не удалось обновить инвентарь")}
+ catalog=latest;selectedInventoryIds.clear();fillSelect($("sourceSelect"),catalog.inventory);$("sourceSelect").value="";
  selectedTargetId=catalog.items.some(item=>String(item.id)===String(targetId))?String(targetId):"";
  renderInventory();renderTargets();render();void loadMissingImages();
+ if(awardedInventoryId&&!(catalog.inventory||[]).some(row=>String(row.id)===String(awardedInventoryId))){
+  setResult("Апгрейд успешен: предмет выдан сервером, но список инвентаря ещё не обновился. Автоматически повторим обновление; ставку повторять не нужно.");
+  scheduleInventoryReconcile(targetId,awardedInventoryId);
+ }
+}
+let inventoryReconcileTimer=null,inventoryReconcileAttempts=0;
+function scheduleInventoryReconcile(targetId,awardedInventoryId){
+ if(inventoryReconcileTimer)clearTimeout(inventoryReconcileTimer);
+ if(inventoryReconcileAttempts>=8)return;
+ inventoryReconcileAttempts++;
+ inventoryReconcileTimer=setTimeout(async()=>{
+  try{
+   const response=await fetch("/api/upgrade?action=catalog&_refresh="+Date.now(),{credentials:"same-origin",cache:"no-store"});
+   if(!response.ok)throw new Error("Inventory refresh failed");
+   const data=await response.json();catalog=data;fillSelect($("sourceSelect"),catalog.inventory);$("sourceSelect").value="";
+   selectedInventoryIds.clear();selectedTargetId=catalog.items.some(item=>String(item.id)===String(targetId))?String(targetId):"";
+   renderInventory();renderTargets();render();
+   if((catalog.inventory||[]).some(row=>String(row.id)===String(awardedInventoryId))){
+    inventoryReconcileAttempts=0;setResult("Инвентарь обновлён. Выигранный скин уже доступен для следующего апгрейда.");return;
+   }
+   scheduleInventoryReconcile(targetId,awardedInventoryId);
+  }catch(error){scheduleInventoryReconcile(targetId,awardedInventoryId)}
+ },Math.min(15000,1500*inventoryReconcileAttempts));
 }
 async function runManualUpgrade(){
  const s=source(),t=target(),extra=stake();
@@ -294,7 +330,7 @@ async function runManualUpgrade(){
  if(u.result==="success")setResult("WIN! Скин выдан в инвентарь #"+data.awarded_inventory.id+": "+u.target_item_name+". Шанс: "+Number(u.chance).toFixed(2)+"%.");
  else setResult("LOSE! Ставка списана. Шанс: "+Number(u.chance).toFixed(2)+"%.");
  $("balanceInput").value="0";render();
- await refreshCatalogKeepingTarget(t.id).catch(()=>load());
+ await refreshCatalogKeepingTarget(t.id,u.result==="success"?data.awarded_inventory.id:null).catch(async()=>{setResult("Результат сохранён сервером. Обновляем инвентарь…");await load()});
 }
 $("selectAllInventory").addEventListener("click",()=>{selectedInventoryIds=new Set(catalog.inventory.map(row=>String(row.id)));renderInventory();render()});
 $("clearInventorySelection").addEventListener("click",()=>{selectedInventoryIds.clear();renderInventory();render()});
