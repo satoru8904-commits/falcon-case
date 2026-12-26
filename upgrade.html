@@ -128,7 +128,7 @@ function drawWheel(chance,serverWheel,rotation=wheelRotation){
  if(wheelCanvas.width!==w||wheelCanvas.height!==h){wheelCanvas.width=w;wheelCanvas.height=h;}
  const ctx=wheelCtx,cx=w/2,cy=h/2,scale=Math.min(w,h)/300;
  ctx.setTransform(scale,0,0,scale,cx-150*scale,cy-150*scale);
- ctx.clearRect(-150,-150,300,300);
+ ctx.clearRect(0,0,300,300);
  const g=wheelGeometry(chance,serverWheel);
  ctx.save();ctx.rotate(rotation*Math.PI/180);
  ctx.beginPath();ctx.arc(150,150,120,0,Math.PI*2);ctx.fillStyle="#a83f49";ctx.fill();
