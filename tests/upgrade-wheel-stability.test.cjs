@@ -133,7 +133,7 @@ test("a cancelled stale frame cannot overwrite the next server result", async ()
   await second;
   assert.equal(h.nodes.wheelCaption.textContent, "LOSE · 9000");
   assert.ok(Math.abs(h.context.angle() - normalize(secondWheel.roll_angle_deg)) < 1e-8);
-  assert.equal(h.active, undefined);
+  assert.equal(h.context.active(), null);
   assert.equal(h.frames.size, 0);
   assert.equal(h.timers.size, 0);
 });
