@@ -157,7 +157,7 @@ test("watchdog commits the exact server angle when animation frames are throttle
   assert.ok(watchdog && watchdog.delay >= 7000);
   h.fireWatchdog();
   await pending;
-  assert.ok(Math.abs(h.context.angle() - normalize(wheel.roll_angle_deg)) < 1e-8);
+  assert.ok(Math.abs(h.context.angle() - normalize(270 - wheel.roll_angle_deg)) < 1e-8);
   assert.equal(h.context.active(), null);
   assert.equal(h.frames.size, 0);
   assert.equal(h.timers.size, 0);
