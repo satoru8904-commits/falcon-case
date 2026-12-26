@@ -3,7 +3,7 @@ name: Upgrade wheel regression
 on:
   push:
     branches:
-      - fix/upgrade-wheel-canvas-regression-20261226
+      - fix/upgrade-wheel-*
   pull_request:
     paths:
       - "upgrade.html"
