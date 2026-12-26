@@ -1,0 +1,31 @@
+name: Upgrade regression tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "upgrade.html"
+      - "api/upgrade.js"
+      - "tests/**"
+      - "supabase/migrations/**"
+      - ".github/workflows/upgrade-regression.yml"
+  push:
+    branches:
+      - rebuild/hellcase-upgrade-parity-20261226
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Check API syntax
+        run: node --check api/upgrade.js
+      - name: Check inline Upgrade JavaScript syntax
+        run: |
+          node -e 'const fs=require("node:fs"); const html=fs.readFileSync("upgrade.html","utf8"); const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]; if(!scripts.length) throw new Error("No inline scripts found"); for(const script of scripts) new Function(script[1]);'
+      - name: Run regression tests
+        run: node --test tests/*.test.cjs

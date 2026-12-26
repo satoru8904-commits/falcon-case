@@ -10,44 +10,12 @@ const end = html.indexOf("\nfunction skinFallback", start);
 assert.ok(start >= 0 && end > start, "Upgrade animation function exists");
 const animationSource = html.slice(start, end);
 
-class FakeAnimation {
-  constructor(keyframes, options) {
-    this.keyframes = keyframes;
-    this.options = options;
-    this.onfinish = null;
-    this.oncancel = null;
-    this.cancelled = false;
-  }
-  finish() {
-    const callback = this.onfinish;
-    if (callback) callback();
-  }
-  cancel() {
-    this.cancelled = true;
-    const callback = this.oncancel;
-    if (callback) callback();
-  }
-}
-
 class FakeElement {
   constructor() {
     this.textContent = "";
-    this.animations = [];
-    this.style = {
-      transform: "",
-      transformBox: "",
-      transformOrigin: "",
-      setProperty() {},
-      removeProperty() {}
-    };
-    this.classList = { remove() {} };
+    this.style = { transform: "", transformBox: "", transformOrigin: "" };
   }
   getBoundingClientRect() { return { width: 250, height: 250 }; }
-  animate(keyframes, options) {
-    const animation = new FakeAnimation(keyframes, options);
-    this.animations.push(animation);
-    return animation;
-  }
 }
 
 function makeHarness() {
@@ -58,17 +26,22 @@ function makeHarness() {
     wheelPercent: new FakeElement(),
     wheelCaption: new FakeElement()
   };
-  let timerId = 0;
+  let nextId = 0;
+  let now = 100;
+  const frames = new Map();
   const timers = new Map();
   const context = {
     $: id => elements[id],
     paintWheel() {},
     window: { matchMedia: () => ({ matches: false }) },
-    performance: { now: () => 0 },
-    requestAnimationFrame: () => 1,
-    cancelAnimationFrame() {},
+    requestAnimationFrame: callback => {
+      const id = ++nextId;
+      frames.set(id, callback);
+      return id;
+    },
+    cancelAnimationFrame: id => frames.delete(id),
     setTimeout: (callback, delay) => {
-      const id = ++timerId;
+      const id = ++nextId;
       timers.set(id, { callback, delay });
       return id;
     },
@@ -80,7 +53,15 @@ function makeHarness() {
     animationSource + "\n;({ animateServerOutcome, rotation: () => wheelRotation, active: () => activeWheelAnimation })",
     context
   );
-  return { api, rotor, elements, timers };
+  return {
+    api, rotor, elements, timers, frames,
+    tick(time) {
+      now = time;
+      const pending = [...frames.values()];
+      frames.clear();
+      for (const callback of pending) callback(now);
+    }
+  };
 }
 
 function wheelFor(roll, winningRolls = 4568, winStart = 187.776) {
@@ -97,50 +78,54 @@ function finalRotation(roll, wheel) {
   return ((360 - angle) % 360 + 360) % 360;
 }
 
-test("ten consecutive spins each create a fresh animation and stop at the server angle", async () => {
+async function finishSpin(h, promise, time, duration) {
+  h.tick(time);
+  h.tick(time + duration + 20);
+  await promise;
+}
+
+test("ten consecutive spins stop at each exact server-provided angle", async () => {
   const h = makeHarness();
+  let time = 100;
   for (let i = 0; i < 10; i++) {
     const roll = i % 2 ? 8123 : 2345;
     const wheel = wheelFor(roll);
     const result = i % 2 ? "failed" : "success";
-    const promise = h.api.animateServerOutcome(result, 45.68, roll, i % 2 ? "fast" : "slow", wheel);
-    const animation = h.rotor.animations.at(-1);
-    assert.ok(animation, "animation object was created");
-    assert.equal(animation.options.fill, "both");
-    animation.finish();
-    await promise;
+    const mode = i % 2 ? "fast" : "slow";
+    const duration = mode === "fast" ? 2700 : 6500;
+    const promise = h.api.animateServerOutcome(result, 45.68, roll, mode, wheel);
+    await finishSpin(h, promise, time, duration);
+    time += duration + 100;
     assert.ok(Math.abs(h.api.rotation() - finalRotation(roll, wheel)) < 0.000001);
     assert.equal(h.api.active(), null);
     assert.equal(h.elements.wheelCaption.textContent, result === "success" ? "WIN · СЕРВЕР" : "LOSE · СЕРВЕР");
   }
-  assert.equal(h.rotor.animations.length, 10);
-  assert.equal(new Set(h.rotor.animations).size, 10, "every attempt owns a distinct animation object");
   assert.equal(h.timers.size, 0, "all fail-safe timers were cleared");
+  assert.equal(h.frames.size, 0, "no animation frames were left running");
 });
 
 test("a superseded animation cleans itself and cannot overwrite the newer result", async () => {
   const h = makeHarness();
   const firstWheel = wheelFor(2000);
   const firstPromise = h.api.animateServerOutcome("success", 45.68, 2000, "slow", firstWheel);
-  const firstAnimation = h.rotor.animations.at(-1);
+  const firstFrameCount = h.frames.size;
 
   const secondWheel = wheelFor(9000);
   const secondPromise = h.api.animateServerOutcome("failed", 45.68, 9000, "fast", secondWheel);
-  const secondAnimation = h.rotor.animations.at(-1);
-
-  assert.notEqual(firstAnimation, secondAnimation);
-  assert.equal(firstAnimation.cancelled, true);
+  assert.ok(firstFrameCount > 0);
   await firstPromise;
-  secondAnimation.finish();
+  h.tick(100);
+  h.tick(3000);
   await secondPromise;
 
   assert.equal(h.elements.wheelCaption.textContent, "LOSE · СЕРВЕР");
   assert.ok(Math.abs(h.api.rotation() - finalRotation(9000, secondWheel)) < 0.000001);
   assert.equal(h.api.active(), null);
   assert.equal(h.timers.size, 0);
+  assert.equal(h.frames.size, 0);
 });
 
-test("the fail-safe timer completes the wheel if the animation finish event is missing", async () => {
+test("the fail-safe timer completes the wheel if requestAnimationFrame is throttled", async () => {
   const h = makeHarness();
   const wheel = wheelFor(4567);
   const promise = h.api.animateServerOutcome("success", 45.68, 4567, "slow", wheel);
@@ -153,9 +138,9 @@ test("the fail-safe timer completes the wheel if the animation finish event is m
   assert.equal(h.timers.size, 0);
 });
 
-test("the animation no longer depends on CSS animationend or class restart", () => {
-  assert.match(animationSource, /rotor\.animate\(/);
+test("the wheel uses deterministic RAF and does not depend on WAAPI or animationend", () => {
   assert.match(animationSource, /requestAnimationFrame\(step\)/);
+  assert.doesNotMatch(animationSource, /rotor\.animate\(/);
   assert.doesNotMatch(animationSource, /addEventListener\(["\x27]animationend/);
-  assert.doesNotMatch(html, /falcon-wheel-spin/);
+  assert.match(animationSource, /expectedResult=roll<=winningRolls\?"success":"failed"/);
 });
