@@ -131,11 +131,14 @@ function paintWheel(chance,serverWheel){
  const s=pointAt(g.start),e=pointAt(g.start+g.angle),large=g.angle>180?1:0;
  path.setAttribute("d","M "+s.x+" "+s.y+" A 120 120 0 "+large+" 1 "+e.x+" "+e.y);
 }
-let wheelRotation=0,activeWheelAnimation=null,wheelAnimationToken=0;
+// FALCON deterministic wheel engine v2 — one isolated RAF timeline per attempt.
+let wheelRotation=0;
+let activeWheelRun=null;
+let wheelRunId=0;
 function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
  return new Promise((resolve,reject)=>{
   const rotor=$("wheelRotatingGroup"),pct=Number(chance),roll=Number(rollNumber);
-  if(!rotor){reject(new Error("Элементы рулетки не найдены"));return;}
+  if(!rotor){reject(new Error("Элементы новой рулетки не найдены"));return;}
   if(!Number.isFinite(pct)||pct<=0||pct>75||(result!=="success"&&result!=="failed")){
    reject(new Error("Сервер вернул некорректный исход апгрейда"));return;
   }
@@ -143,38 +146,35 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
      !Number.isFinite(Number(serverWheel.win_start_deg))||
      !Number.isFinite(Number(serverWheel.win_span_deg))||
      !Number.isInteger(roll)||roll<1||roll>10000){
-   reject(new Error("Сервер не вернул точную геометрию выпавшего сектора"));return;
+   reject(new Error("Нет точной серверной геометрии рулетки"));return;
   }
   const winningRolls=Number(serverWheel.winning_rolls);
   const winStart=Number(serverWheel.win_start_deg);
   const winSpan=Number(serverWheel.win_span_deg);
-  const rollAngleRaw=Number(serverWheel.roll_angle_deg);
-  const expectedSpan=winningRolls*360/10000;
-  const expectedRollAngle=winStart+(roll-0.5)*360/10000;
-  const angleError=Math.abs(((rollAngleRaw-expectedRollAngle+540)%360)-180);
-  const expectedResult=roll<=winningRolls?"success":"failed";
+  const rawRollAngle=Number(serverWheel.roll_angle_deg);
+  const expectedAngle=winStart+(roll-.5)*.036;
+  const angleDiff=Math.abs(((rawRollAngle-expectedAngle+540)%360)-180);
   if(!Number.isInteger(winningRolls)||winningRolls<1||winningRolls>10000||
-     Math.abs(winSpan-expectedSpan)>0.0001||angleError>0.0001||
-     Math.abs(winningRolls-Math.round(pct*100))>0||result!==expectedResult){
-   reject(new Error("Сервер вернул несогласованный результат или геометрию рулетки"));return;
+     Math.abs(winSpan-winningRolls*.036)>.0001||angleDiff>.0001||
+     Math.abs(winningRolls-Math.round(pct*100))>0||
+     result!==(roll<=winningRolls?"success":"failed")){
+   reject(new Error("Серверный roll и сектор рулетки не совпадают"));return;
   }
 
-  // Render only the server roll. RAF is used instead of WAAPI because SVG
-  // transform animations can behave differently across browsers/devices.
-  // The fail-safe commits the exact final angle even if RAF is throttled.
-  const rollAngle=((rollAngleRaw%360)+360)%360;
-  const destination=((360-rollAngle)%360+360)%360;
-  const from=((wheelRotation%360)+360)%360;
-  const delta=(destination-from+360)%360;
-  const reducedMotion=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const turns=reducedMotion?1:(mode==="fast"?3:8);
-  const duration=reducedMotion?850:(mode==="fast"?2700:6500);
-  const to=from+turns*360+delta;
-  const finalRotation=((to%360)+360)%360;
-  const token=++wheelAnimationToken;
-  const previous=activeWheelAnimation;
-  activeWheelAnimation=null;
-  if(previous)previous.cancel();
+  // A new run owns its RAF, timeout and completion promise. No previous run
+  // can write styles or resolve the current run after cancellation.
+  if(activeWheelRun)activeWheelRun.cancel();
+  const id=++wheelRunId;
+  const normalize=n=>((n%360)+360)%360;
+  const from=normalize(wheelRotation);
+  const stopAt=normalize(360-normalize(rawRollAngle));
+  const offset=normalize(stopAt-from);
+  const reduced=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const turns=reduced?1:(mode==="fast"?3:8);
+  const duration=reduced?900:(mode==="fast"?2800:6500);
+  const totalDelta=turns*360+offset;
+  const finalAngle=normalize(from+totalDelta);
+  let raf=0,timer=0,started=0,done=false;
 
   rotor.style.transformBox="view-box";
   rotor.style.transformOrigin="150px 150px";
@@ -184,35 +184,37 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
   $("wheelPercent").textContent=pct.toFixed(2)+"%";
   $("wheelCaption").textContent="РУЛЕТКА КРУТИТСЯ";
 
-  let frameId=0,failSafe=null,settled=false,startedAt=0;
-  const stopFrame=()=>{if(frameId){cancelAnimationFrame(frameId);frameId=0;}};
+  const cleanup=()=>{
+   if(raf)cancelAnimationFrame(raf);
+   if(timer)clearTimeout(timer);
+   raf=0;timer=0;
+  };
   const finish=(commit)=>{
-   if(settled)return;
-   settled=true;
-   if(failSafe!==null){clearTimeout(failSafe);failSafe=null;}
-   stopFrame();
-   if(token===wheelAnimationToken&&commit){
-    wheelRotation=finalRotation;
-    rotor.style.transform="rotate("+wheelRotation+"deg)";
+   if(done)return;
+   done=true;cleanup();
+   if(activeWheelRun&&activeWheelRun.id===id)activeWheelRun=null;
+   if(commit&&id===wheelRunId){
+    wheelRotation=finalAngle;
+    rotor.style.transform="rotate("+finalAngle+"deg)";
     $("wheelPercent").textContent=pct.toFixed(2)+"%";
-    $("wheelCaption").textContent=result==="success"?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";
+    $("wheelCaption").textContent=result==="success"?"WIN · SERVER ROLL":"LOSE · SERVER ROLL";
    }
-   if(activeWheelAnimation===run)activeWheelAnimation=null;
    resolve();
   };
-  const run={cancel:()=>finish(false)};
-  activeWheelAnimation=run;
-  const step=now=>{
-   if(settled||token!==wheelAnimationToken)return;
-   if(!startedAt)startedAt=now;
-   const progress=Math.max(0,Math.min(1,(now-startedAt)/duration));
-   const eased=1-Math.pow(1-progress,4);
-   rotor.style.transform="rotate("+(from+(to-from)*eased)+"deg)";
+  activeWheelRun={id,cancel:()=>finish(false)};
+  const frame=now=>{
+   if(done||id!==wheelRunId)return;
+   if(!started)started=now;
+   const progress=Math.min(1,Math.max(0,(now-started)/duration));
+   // Smooth deceleration; final frame is mathematically pinned to server roll.
+   const eased=1-Math.pow(1-progress,5);
+   const angle=progress===1?finalAngle:from+totalDelta*eased;
+   rotor.style.transform="rotate("+angle+"deg)";
    if(progress>=1)finish(true);
-   else frameId=requestAnimationFrame(step);
+   else raf=requestAnimationFrame(frame);
   };
-  frameId=requestAnimationFrame(step);
-  failSafe=setTimeout(()=>finish(true),duration+750);
+  raf=requestAnimationFrame(frame);
+  timer=setTimeout(()=>finish(true),duration+1200);
  });
 }
 function skinFallback(){return "◇"}
