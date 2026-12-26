@@ -14,6 +14,17 @@ const skinCatalogCache={promise:null};
 function normalizeSkinName(value){
  return String(value||"").normalize("NFKC").toLowerCase().replace(/^★\s*/,"").replace(/^stattrak™?\s*/,"").replace(/^souvenir\s*/,"").replace(/\s*\((factory new|minimal wear|field-tested|well-worn|battle-scarred)\)$/i,"").replace(/\s+/g," ").trim();
 }
+function uniqueNamePriceRows(rows){
+ const selected=new Map();
+ for(const row of rows||[]){
+  const name=String(row.name||"").normalize("NFKC").trim().toLowerCase();
+  const price=Number(row.market_price_kopecks);
+  if(!name||!Number.isFinite(price))continue;
+  const key=name+"|"+price,old=selected.get(key);
+  if(!old||(!old.image_url&&row.image_url))selected.set(key,row);
+ }
+ return [...selected.values()];
+}
 async function loadSkinImageCatalog(){
  if(!skinCatalogCache.promise){
   skinCatalogCache.promise=(async()=>{
@@ -138,9 +149,17 @@ async function catalog(req,res){
   }
   const syncedAt=new Date().toISOString();
   const offers=[...unique.values()].map(x=>({skinsflow_game:"cs2",skinsflow_item_id:Number(x.item_id),skinsflow_price_usd:readUsdPrice(x),skinsflow_synced_at:syncedAt,name:String(x.name||x.market_hash_name||"").trim().slice(0,200),image_url:(typeof x.image_url==="string"&&x.image_url.startsWith("https://")?x.image_url:(typeof x.image==="string"&&x.image.startsWith("https://")?x.image:(typeof x.icon_url==="string"&&x.icon_url.startsWith("https://")?x.icon_url:(typeof x.icon==="string"&&x.icon.startsWith("https://")?x.icon:null)))),market_price_kopecks:Math.max(1,Math.round(readUsdPrice(x)*rate*100)),active:true}));
-  if(offers.length){
-   await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(offers),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
-   offersSynced=offers.length;
+  const existingKeys=new Set((cachedRows||[]).map(x=>String(x.name||"").normalize("NFKC").trim().toLowerCase()+"|"+Number(x.market_price_kopecks)));
+  const offerKeys=new Set();
+  const dedupedOffers=offers.filter(x=>{
+   const key=String(x.name||"").normalize("NFKC").trim().toLowerCase()+"|"+Number(x.market_price_kopecks);
+   if(offerKeys.has(key))return false;
+   offerKeys.add(key);
+   return !existingKeys.has(key)||cachedRows.some(old=>Number(old.skinsflow_item_id)===Number(x.skinsflow_item_id));
+  });
+  if(dedupedOffers.length){
+   await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(dedupedOffers),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
+   offersSynced=dedupedOffers.length;
    // Re-read the expanded market cache so newly imported offers appear immediately.
    cachedRows=[];cacheOffset=0;
    do{
@@ -154,7 +173,8 @@ async function catalog(req,res){
  const filters=[];
  filters.push("skinsflow_game=eq.cs2","active=eq.true","market_price_kopecks=gte."+Math.round(minRub*100),"market_price_kopecks=lte."+Math.round(maxRub*100));
  if(name.length>=3)filters.push("name=ilike.*"+encodeURIComponent(name.replace(/[,*()]/g,""))+"*");
- const items=hasCachedCatalog?(cachedRows||[]).filter(x=>!name||String(x.name||"").toLowerCase().includes(name.toLowerCase())).sort((a,b)=>params.sort==="desc"?Number(b.market_price_kopecks)-Number(a.market_price_kopecks):Number(a.market_price_kopecks)-Number(b.market_price_kopecks)) : await db("items?"+filters.join("&")+"&select=id,name,image_url,market_price_kopecks,skinsflow_price_usd,skinsflow_item_id,skinsflow_synced_at&order=market_price_kopecks."+(params.sort==="desc"?"desc":"asc")+"&limit=1000");
+ const rawItems=hasCachedCatalog?(cachedRows||[]).filter(x=>!name||String(x.name||"").toLowerCase().includes(name.toLowerCase())).sort((a,b)=>params.sort==="desc"?Number(b.market_price_kopecks)-Number(a.market_price_kopecks):Number(a.market_price_kopecks)-Number(b.market_price_kopecks)) : await db("items?"+filters.join("&")+"&select=id,name,image_url,market_price_kopecks,skinsflow_price_usd,skinsflow_item_id,skinsflow_synced_at&order=market_price_kopecks."+(params.sort==="desc"?"desc":"asc")+"&limit=1000");
+ const items=uniqueNamePriceRows(rawItems);
  const newest=items&&items.length?items.reduce((v,x)=>Math.max(v,Date.parse(x.skinsflow_synced_at||"")||0),0):0;
  return json(res,200,{balance_kopecks:Number(profile[0].balance_kopecks||0),items:items||[],inventory:inventory||[],market:{source:"SkinsFlow",images_source:"Steam Community Market",images_enabled:true,mode:providerError?"cached-market":mode,count:(items||[]).length,offers_synced:offersSynced,cache_hit:hasCachedCatalog,stale:!!providerError,provider_error:providerError?(providerError.code||"market_unavailable"):null,price_min_rub:CATALOG_MIN_RUB,price_max_rub:CATALOG_MAX_RUB,usd_rub_rate:rate,updated_at:newest?new Date(newest).toISOString():null}});
 }
