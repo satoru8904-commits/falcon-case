@@ -164,7 +164,7 @@ async function catalog(req,res){
 async function attempt(req,res){
  if(req.method!=="POST")return json(res,405,{error:"Method not allowed"});
  const session=readSession(req);if(!session)return json(res,401,{error:"Steam sign-in required"});
- const body=req.body||{},inventoryIds=Array.isArray(body.inventoryIds)?[...new Set(body.inventoryIds.map(Number))]:(body.inventoryId===null||body.inventoryId===""||body.inventoryId===undefined?[]:[Number(body.inventoryId)]),targetItemId=Number(body.targetItemId),balanceKopecks=Number(body.balanceKopecks||0),requestId=String(body.requestId||"");
+ const body=req.body||{},inventoryIds=Array.isArray(body.inventoryIds)?body.inventoryIds.map(Number):(body.inventoryId===null||body.inventoryId===""||body.inventoryId===undefined?[]:[Number(body.inventoryId)]),targetItemId=Number(body.targetItemId),balanceKopecks=Number(body.balanceKopecks||0),requestId=String(body.requestId||"");
  if(inventoryIds.length>100||inventoryIds.some(id=>!Number.isSafeInteger(id)||id<1)||!Number.isSafeInteger(targetItemId)||targetItemId<1||!Number.isSafeInteger(balanceKopecks)||balanceKopecks<0||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))return json(res,400,{error:"Invalid upgrade parameters"});
  // Fast stale-balance guard for a clear response; the SQL RPC repeats this check under a row lock to prevent races.
  const currentProfile=await db("profiles?steam_id=eq."+encodeURIComponent(session.steamId)+"&select=balance_kopecks");
