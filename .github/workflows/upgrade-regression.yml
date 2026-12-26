@@ -11,6 +11,7 @@ on:
       - ".github/workflows/upgrade-regression.yml"
   push:
     branches:
+      - main
       - rebuild/hellcase-upgrade-parity-20261226
 
 permissions:
@@ -26,6 +27,6 @@ jobs:
         run: node --check api/upgrade.js
       - name: Check inline Upgrade JavaScript syntax
         run: |
-          node -e 'const fs=require("node:fs"); const html=fs.readFileSync("upgrade.html","utf8"); const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]; if(!scripts.length) throw new Error("No inline scripts found"); for(const script of scripts) new Function(script[1]);'
+          node -e 'const fs=require("node:fs"); const html=fs.readFileSync("upgrade.html","utf8"); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error("No inline scripts found"); for(const script of scripts) new Function(script[1]);'
       - name: Run regression tests
         run: node --test tests/*.test.cjs
