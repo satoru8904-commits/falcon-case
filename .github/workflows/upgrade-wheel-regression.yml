@@ -1,0 +1,25 @@
+name: Upgrade wheel regression
+
+on:
+  push:
+    branches:
+      - fix/upgrade-wheel-*
+  pull_request:
+    paths:
+      - "upgrade.html"
+      - "tests/upgrade-*.test.cjs"
+      - ".github/workflows/upgrade-wheel-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade-wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run Upgrade wheel regression tests
+        run: node --test tests/upgrade-wheel-stability.test.cjs tests/upgrade-animation-repeat.test.cjs tests/upgrade-caser-wheel.test.cjs
