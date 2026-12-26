@@ -1,4 +1,4 @@
-name: Upgrade regression tests
+name: Upgrade regression tests # CaseForge-inspired rebuild validation
 
 on:
   pull_request:
@@ -12,6 +12,7 @@ on:
   push:
     branches:
       - rebuild/hellcase-upgrade-parity-20261226
+      - rebuild/caseforge-inspired-upgrade-20261226
 
 permissions:
   contents: read

@@ -1,0 +1,13 @@
+CaseForge Upgrade component attribution
+
+This project incorporates/adapts portions of the CaseForge Upgrade implementation.
+Required Notice: Copyright 2026 ialakey (https://github.com/ialakey/caseforge)
+
+Source: https://github.com/ialakey/caseforge
+License: PolyForm Noncommercial License 1.0.0
+License text: https://polyformproject.org/licenses/noncommercial/1.0.0
+
+The incorporated/adapted portions are provided only for permitted noncommercial
+purposes under the PolyForm Noncommercial License 1.0.0. They may not be used
+commercially without a separate license from the copyright holder. A copy of
+the license terms must accompany any distribution of these portions.
