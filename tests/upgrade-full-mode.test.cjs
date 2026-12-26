@@ -5,22 +5,15 @@ const path = require("node:path");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "upgrade.html"), "utf8");
 
-test("Upgrade offers multiplier presets and manual target selection", () => {
-  for (const value of ["1.5", "2", "5", "10"]) assert.ok(html.includes('data-multiplier="' + value + '"'));
+test("Upgrade offers supported multiplier presets and manual target selection", () => {
+  for (const value of ["1.2", "1.8", "2", "3", "5", "10"]) assert.ok(html.includes('data-multiplier="' + value + '"'));
   assert.ok(html.includes('id="targetMultiplier"'));
   assert.ok(html.includes("function chooseTargetByMultiplier"));
 });
 
-test("Auto Upgrade is explicit, capped, balance-only and has a stop control", () => {
-  assert.ok(html.includes('id="autoMode"'));
-  assert.ok(html.includes('id="autoBudget"'));
-  assert.ok(html.includes('id="autoPlays"'));
-  assert.ok(html.includes('id="stopAuto"'));
-  assert.ok(html.includes('if(source())'));
-  assert.ok(html.includes('budget>catalog.balance_kopecks'));
-  assert.ok(html.includes('Math.min(20'));
-  assert.ok(html.includes('window.confirm('));
-  assert.ok(html.includes('autoStopRequested'));
+test("Upgrade remains manual-only with no auto mode controls", () => {
+  for (const id of ["autoMode", "autoBudget", "autoPlays", "stopAuto"]) assert.ok(!html.includes('id="' + id + '"'));
+  assert.ok(!html.includes("autoStopRequested"));
 });
 
 test("Every auto attempt still uses the existing server-authoritative endpoint", () => {
