@@ -13,6 +13,6 @@ test("Upgrade uses a visible roulette face with 120 rotating ticks and a fixed p
 });
 
 test("slow and fast modes have distinct, visible spin durations", () => {
-  assert.match(html, /const turns=reducedMotion\?1:\(fast\?3:8\)/);
-  assert.match(html, /const duration=reducedMotion\?850:\(fast\?2700:6500\)/);
+  assert.match(html, /const turns=reducedMotion\?1:\(mode==="fast"\?3:8\)/);
+  assert.match(html, /const duration=reducedMotion\?850:\(mode==="fast"\?2700:6500\)/);
 });
