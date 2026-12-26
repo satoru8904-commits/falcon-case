@@ -181,7 +181,7 @@ async function attempt(req,res){
   // transaction. Do not issue a second PostgREST read here: if that follow-up
   // read stalls, the client never receives the already-committed result and
   // cannot animate it. The returned ID is transactionally authoritative.
-  awardedInventory={id:awardedId,item_id:Number(upgrade.target_item_id)};
+  awardedInventory={id:awardedId,item_id:targetItemId};
  }
  const chance=Number(upgrade.chance),roll=Number(upgrade.roll_number),winningRolls=Math.round(chance*100);
  const winSpan=winningRolls*360/10000,winStart=270-winSpan/2;
