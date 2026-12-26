@@ -24,10 +24,13 @@
 .auto-log div{display:flex;justify-content:space-between;gap:8px;padding:4px 0}
 .auto-log .win{color:var(--green)}.auto-log .lose{color:#ff9d9d}
 @media(max-width:620px){.auto-grid{grid-template-columns:1fr 1fr}.multiplier-preset,.mode-tab{padding:10px 7px}}
+
+/* CaseForge Upgrade gauge adaptation: the needle maps the authoritative server roll. */
+.gauge-needle{position:absolute;inset:0;z-index:3;display:flex;justify-content:center;transform:rotate(0deg);transform-origin:50% 50%;will-change:transform;pointer-events:none;backface-visibility:hidden}.gauge-needle span{width:0;height:0;margin-top:12px;border-left:8px solid transparent;border-right:8px solid transparent;border-top:23px solid #f5fff7;filter:drop-shadow(0 0 7px #54f58b)}
 </style></head><body><header><div class="wrap nav"><a class="brand" href="./index.html">FALCON <span>CASE</span></a><a class="back" href="./account.html">АККАУНТ / БАЛАНС</a></div></header>
 <main class="wrap"><div class="head"><div class="eyebrow">FALCON CASE / ITEM LAB</div><h1>UPGRADE</h1><p>Выбери один или несколько предметов, баланс и целевой скин</p></div>
 <section class="upgrade"><div class="balance-line">Доступный баланс: <b id="balance">—</b></div>
-<div class="spin-toggle-row"><button type="button" class="spin-toggle" id="spinModeToggle" aria-label="Включить быстрый режим прокрутки" aria-pressed="false" title="Медленный режим">⚡</button></div><div class="wheel-wrap"><div class="chance-wheel" id="chanceWheel" role="img" aria-label="Рулетка апгрейда: зелёная зона — WIN, красная — LOSE"><svg class="wheel-svg" id="wheelSvg" viewBox="0 0 300 300" aria-hidden="true"><g id="wheelRotatingGroup" class="wheel-rotating-group"><circle cx="150" cy="150" r="120" class="wheel-red"/><path id="wheelGreen" class="wheel-green" d=""/><g id="wheelTicks" aria-hidden="true"></g></g><path class="wheel-pointer" d="M150 13 L136 38 L164 38 Z"/><circle id="wheelMarker" class="wheel-marker-svg" cx="150" cy="30" r="7"/></svg><div class="wheel-core"><div class="wheel-percent" id="wheelPercent">—</div><div class="wheel-caption" id="wheelCaption">ШАНС УСПЕХА</div></div></div></div>
+<div class="spin-toggle-row"><button type="button" class="spin-toggle" id="spinModeToggle" aria-label="Включить быстрый режим прокрутки" aria-pressed="false" title="Медленный режим">⚡</button></div><div class="wheel-wrap"><div class="chance-wheel" id="chanceWheel" role="img" aria-label="Рулетка апгрейда: зелёная дуга — WIN, красная — LOSE"><svg class="wheel-svg" id="wheelSvg" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="120" class="wheel-red"/><circle id="wheelGreen" cx="150" cy="150" r="120" class="wheel-green" transform="rotate(-90 150 150)" stroke-dasharray="0 753.982"/></svg><div class="gauge-needle" id="gaugeNeedle" aria-hidden="true"><span></span></div><div class="wheel-core"><div class="wheel-percent" id="wheelPercent">—</div><div class="wheel-caption" id="wheelCaption">ШАНС УСПЕХА</div></div></div></div>
 <div class="balance-slider-box"><div class="balance-slider-head"><label for="balanceInput">ДОБАВИТЬ С БАЛАНСА</label><strong id="balanceAmount">0,00 ₽</strong></div><input id="balanceInput" class="balance-slider" type="range" min="0" max="0" step="0.01" value="0" disabled aria-label="Сумма добавления с баланса"><div class="balance-slider-foot"><span>0 ₽</span><span id="balanceMax">0 ₽</span></div></div>
 <button class="run" id="run" disabled>ПОПРОБОВАТЬ UPGRADE</button>
 <div class="slots"><div class="slot"><div><div class="symbol" id="fromIcon">🎒</div><b id="fromName">Твой предмет</b><small id="fromValue">Загружаем инвентарь…</small></div></div><div class="arrow">➜</div><div class="slot"><div><div class="symbol" id="toIcon">💎</div><b id="toName">Целевой предмет</b><small id="toValue">Выбери предмет дороже</small></div></div></div>
@@ -121,98 +124,78 @@ function wheelGeometry(chance,serverWheel){
  return {span,angle,start,rollAngle:null};
 }
 function rollToWheelAngle(roll,g){return g.start+(Number(roll)-0.5)*360/10000;}
-function pointAt(angle){
- const rad=angle*Math.PI/180,r=120;
- return {x:150+Math.sin(rad)*r,y:150-Math.cos(rad)*r};
+const WHEEL_TICK_SPACE=10000;
+const WHEEL_CIRCUMFERENCE=2*Math.PI*120;
+const WHEEL_SPIN_MS=3600;
+const WHEEL_FULL_TURNS=4;
+let wheelRotation=0,wheelAnimationToken=0;
+function paintWheel(chance){
+ const path=$("wheelGreen"),fraction=Math.max(0,Math.min(1,Number(chance)/100));
+ const green=fraction*WHEEL_CIRCUMFERENCE;
+ path.setAttribute("stroke-dasharray",green+" "+(WHEEL_CIRCUMFERENCE-green));
 }
-function paintWheel(chance,serverWheel){
- const g=wheelGeometry(chance,serverWheel),path=$("wheelGreen");
- if(g.angle<=0){path.setAttribute("d","");return;}
- const s=pointAt(g.start),e=pointAt(g.start+g.angle),large=g.angle>180?1:0;
- path.setAttribute("d","M "+s.x+" "+s.y+" A 120 120 0 "+large+" 1 "+e.x+" "+e.y);
-}
-let wheelRotation=0,activeWheelAnimation=null,wheelAnimationToken=0;
 function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
  return new Promise((resolve,reject)=>{
-  const rotor=$("wheelRotatingGroup"),pct=Number(chance),roll=Number(rollNumber);
-  if(!rotor){reject(new Error("Элементы рулетки не найдены"));return;}
+  const needle=$("gaugeNeedle"),pct=Number(chance),roll=Number(rollNumber);
+  if(!needle){reject(new Error("Элементы рулетки не найдены"));return}
   if(!Number.isFinite(pct)||pct<=0||pct>75||(result!=="success"&&result!=="failed")){
    reject(new Error("Сервер вернул некорректный исход апгрейда"));return;
   }
   if(!serverWheel||!Number.isFinite(Number(serverWheel.roll_angle_deg))||
      !Number.isFinite(Number(serverWheel.win_start_deg))||
      !Number.isFinite(Number(serverWheel.win_span_deg))||
-     !Number.isInteger(roll)||roll<1||roll>10000){
+     !Number.isInteger(roll)||roll<1||roll>WHEEL_TICK_SPACE){
    reject(new Error("Сервер не вернул точную геометрию выпавшего сектора"));return;
   }
   const winningRolls=Number(serverWheel.winning_rolls);
-  const winStart=Number(serverWheel.win_start_deg);
-  const winSpan=Number(serverWheel.win_span_deg);
-  const rollAngleRaw=Number(serverWheel.roll_angle_deg);
-  const expectedSpan=winningRolls*360/10000;
-  const expectedRollAngle=winStart+(roll-0.5)*360/10000;
-  const angleError=Math.abs(((rollAngleRaw-expectedRollAngle+540)%360)-180);
+  const expectedSpan=winningRolls*360/WHEEL_TICK_SPACE;
+  const expectedRollAngle=Number(serverWheel.win_start_deg)+(roll-0.5)*360/WHEEL_TICK_SPACE;
+  const angleError=Math.abs(((Number(serverWheel.roll_angle_deg)-expectedRollAngle+540)%360)-180);
   const expectedResult=roll<=winningRolls?"success":"failed";
-  if(!Number.isInteger(winningRolls)||winningRolls<1||winningRolls>10000||
-     Math.abs(winSpan-expectedSpan)>0.0001||angleError>0.0001||
-     Math.abs(winningRolls-Math.round(pct*100))>0||result!==expectedResult){
+  if(!Number.isInteger(winningRolls)||winningRolls<1||winningRolls>WHEEL_TICK_SPACE||
+     Math.abs(Number(serverWheel.win_span_deg)-expectedSpan)>0.0001||
+     angleError>0.0001||winningRolls!==Math.round(pct*100)||result!==expectedResult){
    reject(new Error("Сервер вернул несогласованный результат или геометрию рулетки"));return;
   }
-
-  // Render only the server roll. RAF is used instead of WAAPI because SVG
-  // transform animations can behave differently across browsers/devices.
-  // The fail-safe commits the exact final angle even if RAF is throttled.
-  const rollAngle=((rollAngleRaw%360)+360)%360;
-  const destination=((360-rollAngle)%360+360)%360;
+  // CaseForge-style gauge: one server roll determines the exact needle stop.
+  // The green arc is the winning ticket interval; no client-side random draw exists.
+  const destination=((roll/WHEEL_TICK_SPACE)*360)%360;
   const from=((wheelRotation%360)+360)%360;
   const delta=(destination-from+360)%360;
   const reducedMotion=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const turns=reducedMotion?1:(mode==="fast"?3:8);
-  const duration=reducedMotion?850:(mode==="fast"?2700:6500);
-  const to=from+turns*360+delta;
-  const finalRotation=((to%360)+360)%360;
+  const turns=reducedMotion?1:WHEEL_FULL_TURNS;
+  const duration=reducedMotion?850:WHEEL_SPIN_MS;
+  const to=from+turns*360+delta,finalRotation=((to%360)+360)%360;
   const token=++wheelAnimationToken;
-  const previous=activeWheelAnimation;
-  activeWheelAnimation=null;
-  if(previous)previous.cancel();
-
-  rotor.style.transformBox="view-box";
-  rotor.style.transformOrigin="150px 150px";
-  rotor.style.transform="rotate("+from+"deg)";
-  void rotor.getBoundingClientRect();
-  paintWheel(pct,serverWheel);
+  paintWheel(pct);
   $("wheelPercent").textContent=pct.toFixed(2)+"%";
   $("wheelCaption").textContent="РУЛЕТКА КРУТИТСЯ";
-
-  let frameId=0,failSafe=null,settled=false,startedAt=0;
-  const stopFrame=()=>{if(frameId){cancelAnimationFrame(frameId);frameId=0;}};
-  const finish=(commit)=>{
-   if(settled)return;
-   settled=true;
-   if(failSafe!==null){clearTimeout(failSafe);failSafe=null;}
-   stopFrame();
-   if(token===wheelAnimationToken&&commit){
+  needle.style.transition="none";
+  needle.style.transform="rotate("+from+"deg)";
+  void needle.getBoundingClientRect();
+  let frame=0,timer=null,startedAt=0,settled=false;
+  const finish=()=>{
+   if(settled)return;settled=true;
+   if(timer!==null)clearTimeout(timer);
+   if(frame)cancelAnimationFrame(frame);
+   if(token===wheelAnimationToken){
     wheelRotation=finalRotation;
-    rotor.style.transform="rotate("+wheelRotation+"deg)";
-    $("wheelPercent").textContent=pct.toFixed(2)+"%";
+    needle.style.transition="none";
+    needle.style.transform="rotate("+wheelRotation+"deg)";
     $("wheelCaption").textContent=result==="success"?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";
    }
-   if(activeWheelAnimation===run)activeWheelAnimation=null;
    resolve();
   };
-  const run={cancel:()=>finish(false)};
-  activeWheelAnimation=run;
   const step=now=>{
    if(settled||token!==wheelAnimationToken)return;
    if(!startedAt)startedAt=now;
    const progress=Math.max(0,Math.min(1,(now-startedAt)/duration));
    const eased=1-Math.pow(1-progress,4);
-   rotor.style.transform="rotate("+(from+(to-from)*eased)+"deg)";
-   if(progress>=1)finish(true);
-   else frameId=requestAnimationFrame(step);
+   needle.style.transform="rotate("+(from+(to-from)*eased)+"deg)";
+   if(progress>=1)finish();else frame=requestAnimationFrame(step);
   };
-  frameId=requestAnimationFrame(step);
-  failSafe=setTimeout(()=>finish(true),duration+750);
+  frame=requestAnimationFrame(step);
+  timer=setTimeout(finish,duration+800);
  });
 }
 function skinFallback(){return "◇"}
