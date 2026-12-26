@@ -170,7 +170,7 @@ async function attempt(req,res){
  const currentProfile=await db("profiles?steam_id=eq."+encodeURIComponent(session.steamId)+"&select=balance_kopecks");
  const currentBalance=Number(currentProfile&&currentProfile[0]&&currentProfile[0].balance_kopecks);
  if(!Number.isSafeInteger(currentBalance)||balanceKopecks>currentBalance)return json(res,409,{error:"Недостаточно средств на балансе. Обнови баланс и попробуй снова.",balance_kopecks:Number.isSafeInteger(currentBalance)?currentBalance:0});
- const rows=await db("rpc/falcon_upgrade_attempt",{method:"POST",body:JSON.stringify({p_steam_id:session.steamId,p_inventory_ids:inventoryIds,p_target_item_id:targetItemId,p_balance_kopecks:balanceKopecks,p_request_id:requestId})});
+ const rows=await db("rpc/falcon_upgrade_attempt_caseforge",{method:"POST",body:JSON.stringify({p_steam_id:session.steamId,p_inventory_ids:inventoryIds,p_target_item_id:targetItemId,p_balance_kopecks:balanceKopecks,p_request_id:requestId})});
  if(!rows||!rows[0])return json(res,500,{error:"Upgrade result unavailable"});
  const upgrade=rows[0];
  let awardedInventory=null;
@@ -183,9 +183,9 @@ async function attempt(req,res){
   // cannot animate it. The returned ID is transactionally authoritative.
   awardedInventory={id:awardedId,item_id:Number(upgrade.target_item_id)};
  }
- const chance=Number(upgrade.chance),roll=Number(upgrade.roll_number),winningRolls=Math.round(chance*100);
- const winSpan=winningRolls*360/10000,winStart=270-winSpan/2;
- const wheel={winning_rolls:winningRolls,win_start_deg:winStart,win_span_deg:winSpan,roll_angle_deg:winStart+(roll-0.5)*360/10000};
+ const chance=Number(upgrade.chance),roll=Number(upgrade.roll_number),winningRolls=Number(upgrade.win_threshold);
+ const winSpan=winningRolls*360/1000000;
+ const wheel={winning_rolls:winningRolls,win_start_deg:0,win_span_deg:winSpan,roll_angle_deg:roll*360/1000000};
  return json(res,200,{upgrade,awarded_inventory:awardedInventory,wheel});
 }
 module.exports=async function(req,res){
