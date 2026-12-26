@@ -68,7 +68,7 @@ function createHarness() {
   };
   vm.createContext(context);
   vm.runInContext(
-    wheelSource + "; this.spin = animateServerOutcome; this.angle = () => markerAngle; this.active = () => activeWheelRun; this.geometry = wheelGeometry;",
+    wheelSource + "; this.spin = animateServerOutcome; this.angle = () => wheelRotation; this.active = () => activeWheelRun; this.geometry = wheelGeometry;",
     context
   );
   return {
@@ -110,7 +110,7 @@ test("ten consecutive spins stop at each exact server-provided roll angle", asyn
     h.tick(time);
     h.tick(time + duration + 1);
     await pending;
-    assert.ok(Math.abs(h.context.angle() - normalize(wheel.roll_angle_deg)) < 1e-8, "spin " + (i + 1) + " must end on the server roll");
+    assert.ok(Math.abs(h.context.angle() - normalize(270 - wheel.roll_angle_deg)) < 1e-8, "spin " + (i + 1) + " must end on the server roll");
     assert.equal(h.context.active(), null);
     assert.equal(h.nodes.wheelCaption.textContent, (result === "success" ? "WIN · " : "LOSE · ") + formatRoll(roll));
     assert.equal(h.frames.size, 0);
@@ -127,7 +127,7 @@ test("server outcome remains authoritative even if local roll math would disagre
   h.tick(2701);
   await pending;
   assert.equal(h.nodes.wheelCaption.textContent, "WIN · 7 500");
-  assert.ok(Math.abs(h.context.angle() - normalize(wheel.roll_angle_deg)) < 1e-8);
+  assert.ok(Math.abs(h.context.angle() - normalize(270 - wheel.roll_angle_deg)) < 1e-8);
 });
 
 test("a cancelled stale frame cannot overwrite the next server result", async () => {
@@ -143,7 +143,7 @@ test("a cancelled stale frame cannot overwrite the next server result", async ()
   h.tick(4601);
   await second;
   assert.equal(h.nodes.wheelCaption.textContent, "LOSE · 9 000");
-  assert.ok(Math.abs(h.context.angle() - normalize(secondWheel.roll_angle_deg)) < 1e-8);
+  assert.ok(Math.abs(h.context.angle() - normalize(270 - secondWheel.roll_angle_deg)) < 1e-8);
   assert.equal(h.context.active(), null);
   assert.equal(h.frames.size, 0);
   assert.equal(h.timers.size, 0);
@@ -157,7 +157,7 @@ test("watchdog commits the exact server angle when animation frames are throttle
   assert.ok(watchdog && watchdog.delay >= 7000);
   h.fireWatchdog();
   await pending;
-  assert.ok(Math.abs(h.context.angle() - normalize(wheel.roll_angle_deg)) < 1e-8);
+  assert.ok(Math.abs(h.context.angle() - normalize(270 - wheel.roll_angle_deg)) < 1e-8);
   assert.equal(h.context.active(), null);
   assert.equal(h.frames.size, 0);
   assert.equal(h.timers.size, 0);
