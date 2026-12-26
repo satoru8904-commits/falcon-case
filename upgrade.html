@@ -115,7 +115,8 @@ function setResult(t,error=false){$("result").textContent=t;$("result").classNam
 function wheelGeometry(chance,serverWheel){
  const pct=Math.max(0,Math.min(75,Number(chance)||0));
  const wins=serverWheel&&Number.isFinite(Number(serverWheel.winning_rolls))?Number(serverWheel.winning_rolls):Math.round(pct*100);
- const span=wins*360/10000,start=270-span/2;
+ const span=serverWheel&&Number.isFinite(Number(serverWheel.win_span_deg))?Number(serverWheel.win_span_deg):wins*360/10000;
+ const start=serverWheel&&Number.isFinite(Number(serverWheel.win_start_deg))?Number(serverWheel.win_start_deg):270-span/2;
  return {wins,span,start};
 }
 const wheelCanvas=$("upgradeWheelCanvas"),wheelCtx=wheelCanvas&&wheelCanvas.getContext("2d");
