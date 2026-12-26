@@ -377,16 +377,6 @@ function syncSpinMode(){const fast=spinMode==="fast",button=$("spinModeToggle");
 $("spinModeToggle").addEventListener("click",()=>{if(busy)return;spinMode=spinMode==="slow"?"fast":"slow";syncSpinMode();});
 syncSpinMode();
 
-function setUpgradeMode(mode){
- upgradeMode=mode==="auto"?"auto":"manual";
- $("manualMode").classList.toggle("active",upgradeMode==="manual");
- $("autoMode").classList.toggle("active",upgradeMode==="auto");
- $("manualMode").setAttribute("aria-pressed",String(upgradeMode==="manual"));
- $("autoMode").setAttribute("aria-pressed",String(upgradeMode==="auto"));
- $("autoPanel").hidden=upgradeMode!=="auto";
- $("run").textContent=upgradeMode==="auto"?"ЗАПУСТИТЬ АВТОАПГРЕЙД":"ПОПРОБОВАТЬ UPGRADE";
- render();
-}
 function chooseTargetByMultiplier(value){
  const multiplier=Number(value),s=source(),total=(s?Number(s.item.market_price_kopecks):0)+stake();
  if(!Number.isFinite(multiplier)||multiplier<1.2||multiplier>9000||total<1000){setResult("Для выбора множителя сначала выбери ставку от 10 ₽.",true);return}
@@ -412,13 +402,6 @@ async function refreshCatalogKeepingTarget(targetId){
  selectedTargetId=catalog.items.some(item=>String(item.id)===String(targetId))?String(targetId):"";
  renderInventory();renderTargets();render();void loadMissingImages();
 }
-function addAutoLog(index,result,chance,targetName,bet){
- const row=document.createElement("div");row.className=result==="success"?"win":"lose";
- const left=document.createElement("span");left.textContent="#"+index+" "+(result==="success"?"WIN":"LOSE")+" · "+targetName;
- const right=document.createElement("strong");right.textContent=money(bet)+" · "+Number(chance).toFixed(2)+"%";
- row.append(left,right);$("autoLog").prepend(row);
-}
-const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function runManualUpgrade(){
  const s=source(),t=target(),extra=stake();
  if((!s&&extra<=0)||((s?Number(s.item.market_price_kopecks):0)+extra<1000)||!t){setResult("Выбери скин или внеси ставку минимум 10 ₽.",true);return}
@@ -431,40 +414,6 @@ async function runManualUpgrade(){
  else setResult("LOSE! Ставка списана. Шанс: "+Number(u.chance).toFixed(2)+"%.");
  $("balanceInput").value="0";render();
  await refreshCatalogKeepingTarget(t.id).catch(()=>load());
-}
-async function runAutoUpgrade(){
- if(source()){setResult("Автоапгрейд сейчас работает только со ставкой с баланса. Для предмета используй ручной режим.",true);return}
- const t=target(),plays=Math.max(1,Math.min(20,Math.floor(Number($("autoPlays").value)||0))),budget=Math.round(Number($("autoBudget").value)*100);
- const factor=Number($("autoLossFactor").value),delay=Math.max(0,Math.min(3,Number($("autoDelay").value)||0));
- let bet=stake(),spent=0,completed=0;
- if(!t||bet<1000){setResult("Выбери цель и ставку от 10 ₽.",true);return}
- if(!Number.isSafeInteger(budget)||budget<1000){setResult("Укажи лимит авторасхода не меньше 10 ₽.",true);return}
- if(budget>catalog.balance_kopecks){setResult("Лимит авторасхода не может превышать текущий баланс.",true);return}
- if(!Number.isFinite(factor)||factor<1||factor>5){setResult("Множитель ставки после проигрыша должен быть от x1 до x5.",true);return}
- if(bet>budget){setResult("Первая ставка превышает заданный лимит авторасхода.",true);return}
- if(!window.confirm("Запустить до "+plays+" апгрейдов? Максимальный расход: "+money(budget)+". Первая ставка: "+money(bet)+". Каждая попытка списывает ставку по отдельности."))return;
- autoStopRequested=false;$("stopAuto").hidden=false;$("autoLog").replaceChildren();
- const targetId=t.id;let stopReason="Лимит попыток завершён.";
- for(let i=1;i<=plays;i++){
-  if(autoStopRequested){stopReason="Остановлено пользователем.";break}
-  if(spent+bet>budget){stopReason="Достигнут лимит авторасхода.";break}
-  if(bet>catalog.balance_kopecks){stopReason="Недостаточно баланса для следующей ставки.";break}
-  const currentTarget=catalog.items.find(item=>String(item.id)===String(targetId));
-  if(!currentTarget){stopReason="Целевой предмет больше недоступен в каталоге.";break}
-  $("run").textContent="АВТОАПГРЕЙД "+i+"/"+plays;
-  const data=await requestUpgradeAttempt([],targetId,bet),u=data.upgrade;
-  await animateServerOutcome(u.result,u.chance,u.roll_number,spinMode,data.wheel);
-  completed++;spent+=bet;lastOutcome={result:u.result,chance:Number(u.chance),roll:Number(u.roll_number)};
-  addAutoLog(i,u.result,u.chance,u.target_item_name||currentTarget.name,bet);
-  setResult("Автоапгрейд "+completed+"/"+plays+": "+(u.result==="success"?"WIN":"LOSE")+". Потрачено "+money(spent)+" из "+money(budget)+".");
-  await refreshCatalogKeepingTarget(targetId);
-  if(u.result==="success"&&$("autoStopOnWin").checked){stopReason="Остановка после выигрыша.";break}
-  if(autoStopRequested){stopReason="Остановлено пользователем.";break}
-  if(u.result==="failed"&&factor>1)bet=Math.round(bet*factor);
-  $("balanceInput").value=(bet/100).toFixed(2);render();
-  if(delay&&i<plays)await wait(delay*1000);
- }
- setResult("Автоапгрейд завершён: "+completed+" попыток, расход "+money(spent)+". "+stopReason);
 }
 $("selectAllInventory").addEventListener("click",()=>{selectedInventoryIds=new Set(catalog.inventory.map(row=>String(row.id)));renderInventory();render()});
 $("clearInventorySelection").addEventListener("click",()=>{selectedInventoryIds.clear();renderInventory();render()});
