@@ -100,45 +100,71 @@ header{background:#080d12d9;backdrop-filter:blur(14px);border-bottom:1px solid #
  .slot{min-height:126px;padding:8px}
 }
 
-</style></head><body><header><div class="wrap nav"><a class="brand" href="./index.html">FALCON <span>CASE</span></a><a class="back" href="./account.html">АККАУНТ / БАЛАНС</a></div></header>
-<main class="wrap"><div class="head"><div class="eyebrow">FALCON CASE / ITEM LAB</div><h1>UPGRADE</h1><p>Выбери один или несколько предметов, баланс и целевой скин</p></div>
-<section class="upgrade"><div class="balance-line">Доступный баланс: <b id="balance">—</b></div>
-<div class="spin-toggle-row"><button type="button" class="spin-toggle" id="spinModeToggle" aria-label="Включить быстрый режим прокрутки" aria-pressed="false" title="Медленный режим">⚡</button></div><div class="wheel-wrap"><div class="chance-wheel" id="chanceWheel" role="img" aria-label="Рулетка апгрейда: зелёная зона — WIN, красная — LOSE"><canvas class="wheel-canvas" id="upgradeWheelCanvas" aria-label="Upgrade roulette"></canvas><div class="wheel-core" aria-hidden="true"></div></div></div>
-<div class="balance-slider-box"><div class="balance-slider-head"><label for="balanceInput">ДОБАВИТЬ С БАЛАНСА</label><strong id="balanceAmount">0,00 ₽</strong></div><input id="balanceInput" class="balance-slider" type="range" min="0" max="0" step="0.01" value="0" disabled aria-label="Сумма добавления с баланса"><div class="balance-slider-foot"><span>0 ₽</span><span id="balanceMax">0 ₽</span></div></div>
-<button class="run" id="run" disabled>ПОПРОБОВАТЬ UPGRADE</button>
-<div class="slots"><div class="slot"><div><div class="symbol" id="fromIcon">🎒</div><b id="fromName">Твой предмет</b><small id="fromValue">Загружаем инвентарь…</small></div></div><div class="arrow">➜</div><div class="slot"><div><div class="symbol" id="toIcon">💎</div><b id="toName">Целевой предмет</b><small id="toValue">Выбери предмет дороже</small></div></div></div>
-<section class="inventory-picker"><div class="picker-head"><strong>ТВОЙ ИНВЕНТАРЬ</strong><span id="inventoryCount">Загрузка…</span></div><div style="display:flex;gap:8px;margin:-3px 0 10px"><button type="button" class="multiplier-preset" id="selectAllInventory">ВЫБРАТЬ ВСЁ</button><button type="button" class="multiplier-preset" id="clearInventorySelection">СБРОСИТЬ</button></div><div class="inventory-grid" id="inventoryGrid"><div class="picker-empty">Загружаем твои скины…</div></div><select id="sourceSelect" hidden disabled><option value="">Без скина</option></select><small style="color:var(--muted)">Входной скин не выбирается автоматически. Можно выбрать несколько предметов одновременно. Все отмеченные предметы списываются одной атомарной попыткой; «Только баланс» сбрасывает выбор.</small></section><section class="prize-picker"><div class="picker-head"><strong>РЕАЛЬНЫЕ СКИНЫ CS2</strong><span id="prizeCount">Загрузка рынка…</span></div><div class="picker-filters"><input id="prizeSearch" type="search" placeholder="Поиск по названию…" aria-label="Поиск приза по названию"><select id="priceSort" aria-label="Сортировка по цене"><option value="desc">Сначала дорогие</option><option value="asc" selected>Сначала дешёвые</option></select><input id="priceMin" type="number" min="0" step="1" inputmode="decimal" placeholder="Цена от ₽" aria-label="Минимальная цена"><input id="priceMax" type="number" min="0" step="1" inputmode="decimal" placeholder="Цена до ₽" aria-label="Максимальная цена"></div><div class="prize-grid" id="prizeGrid"><div class="picker-empty">Загружаем призы…</div></div></section>
 
-<section class="multiplier-panel">
- <div class="multiplier-head"><strong>МНОЖИТЕЛЬ АПГРЕЙДА</strong><span id="actualMultiplier">—</span></div>
- <input class="multiplier-input" id="targetMultiplier" type="number" min="1.2" max="9000" step="0.1" value="2.0" inputmode="decimal" aria-label="Множитель целевого предмета">
- <div class="multiplier-presets">
-  <button type="button" class="multiplier-preset" data-multiplier="1.5">x1.5</button>
-  <button type="button" class="multiplier-preset active" data-multiplier="2">x2</button>
-  <button type="button" class="multiplier-preset" data-multiplier="5">x5</button>
-  <button type="button" class="multiplier-preset" data-multiplier="10">x10</button>
- </div>
- <small class="multiplier-help">Выбери множитель — подберём ближайший доступный скин. Можно также выбрать цель вручную в каталоге.</small>
-</section>
-<div class="mode-tabs" role="tablist" aria-label="Режим апгрейда">
- <button type="button" id="manualMode" class="mode-tab active" aria-pressed="true">РУЧНОЙ</button>
- <button type="button" id="autoMode" class="mode-tab" aria-pressed="false">АВТОАПГРЕЙД</button>
-</div>
-<section class="auto-panel" id="autoPanel" hidden>
- <div class="auto-head"><strong>НАСТРОЙКИ АВТОАПГРЕЙДА</strong><span>Только баланс</span></div>
- <div class="auto-grid">
-  <div class="auto-field"><label for="autoPlays">Количество попыток</label><input id="autoPlays" type="number" min="1" max="20" step="1" value="5"></div>
-  <div class="auto-field"><label for="autoBudget">Лимит расхода, ₽</label><input id="autoBudget" type="number" min="10" step="1" placeholder="Укажи лимит"></div>
-  <div class="auto-field"><label for="autoLossFactor">Ставку после проигрыша умножать на</label><input id="autoLossFactor" type="number" min="1" max="5" step="0.1" value="1"></div>
-  <div class="auto-field"><label for="autoDelay">Пауза между попытками</label><select id="autoDelay"><option value="0">Без паузы</option><option value="1" selected>1 секунда</option><option value="3">3 секунды</option></select></div>
- </div>
- <label class="auto-check"><input id="autoStopOnWin" type="checkbox" checked> Остановиться после выигрыша</label>
- <small class="auto-help">Авто режим отправляет отдельный запрос на каждую попытку. Запуск разрешён только после явного выбора лимита расхода. При ошибке сети автоматические повторы не выполняются.</small>
- <button type="button" id="stopAuto" class="auto-stop" hidden>ОСТАНОВИТЬ ПОСЛЕ ТЕКУЩЕЙ ПОПЫТКИ</button>
- <div class="auto-log" id="autoLog" aria-live="polite">История текущего запуска появится здесь.</div>
-</section>
+/* Clean-room Upgrade workspace rebuild */
+:root{--bg:#070b10;--panel:#0d141d;--panel2:#111c27;--line:#233343;--lime:#a3ff4f;--cyan:#55d9ff;--muted:#8ea0b2;--white:#f2f7fb}
+body{background:radial-gradient(ellipse at 50% -18%,#183448 0,transparent 42%),linear-gradient(180deg,#080f17,#060a0f 70%);color:var(--white)}
+header{height:76px;background:#080e15d9;border-bottom:1px solid #223342;backdrop-filter:blur(16px);position:relative;z-index:2}
+.wrap{width:min(1420px,calc(100% - 40px))}
+.brand{font-size:18px;letter-spacing:.16em}.brand span{color:var(--lime)}
+.back{border-radius:999px;padding:10px 17px;border-color:#34495b;background:#101a24}
+.head{text-align:left;padding:34px 0 22px}.head .eyebrow{color:var(--lime)}.head h1{font-size:clamp(34px,5vw,54px);letter-spacing:.06em;margin:4px 0}.head p{font-size:14px}
+.upgrade{position:relative;overflow:hidden;padding:22px;border:1px solid #263b4c;border-radius:24px;background:linear-gradient(145deg,#111d29ee,#0a1119f5);box-shadow:0 24px 80px #0007}
+.upgrade:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--lime),var(--cyan),transparent);opacity:.8}
+.balance-line{position:absolute;right:24px;top:22px;text-align:right;font-size:11px;letter-spacing:.12em;text-transform:uppercase}.balance-line b{display:block;font-size:20px;color:var(--lime)}
+.spin-toggle-row{position:absolute;right:24px;top:76px;z-index:1}.spin-toggle{border-radius:12px;background:#152331;border-color:#395269;color:var(--cyan)}
+.workspace{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(320px,.88fr);gap:22px;align-items:start}
+.stage{min-width:0;border:1px solid #24394a;border-radius:20px;background:radial-gradient(circle at 50% 42%,#163044 0,#0b141e 56%);padding:20px;position:relative}
+.stage-label,.panel-label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;font-size:11px;font-weight:900;letter-spacing:.16em;color:#b8c8d6}
+.stage-label span:last-child,.panel-label span:last-child{color:var(--lime);font-size:10px}
+.wheel-wrap{margin:14px auto 18px}.chance-wheel{width:min(390px,76vw);filter:drop-shadow(0 18px 34px #0009)}
+.wheel-core{border:1px solid #38546a;background:radial-gradient(circle,#20394a,#0b141d 72%);box-shadow:inset 0 0 32px #000b,0 0 30px #55d9ff12}
+.balance-slider-box{max-width:620px;margin:12px auto 16px;padding:16px;border:1px solid #2b4152;border-radius:15px;background:#0a121b}
+.balance-slider-head{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#a8b8c7;font-weight:800;letter-spacing:.08em}.balance-slider-head strong{color:var(--lime);font-size:16px}
+.balance-slider{width:100%;accent-color:var(--lime);margin:14px 0 4px}.balance-slider-foot{display:flex;justify-content:space-between;color:#7f93a5;font-size:10px}
+.run{width:100%;min-height:58px;border:0;border-radius:14px;background:linear-gradient(100deg,#a3ff4f,#66df82);color:#07100a;font-size:14px;font-weight:1000;letter-spacing:.12em;box-shadow:0 10px 30px #8cff4c22;transition:transform .18s,filter .18s}.run:not(:disabled):hover{transform:translateY(-2px);filter:brightness(1.08)}.run:disabled{opacity:.38;box-shadow:none}
+.slots{display:grid;grid-template-columns:1fr 34px 1fr;gap:10px;margin:18px 0 0}.slot{min-height:116px;border:1px solid #2a4052;border-style:solid;border-radius:15px;background:linear-gradient(145deg,#142332,#0b131c);padding:14px}.slot b{font-size:12px}.slot small{font-size:11px}.symbol{font-size:28px}.arrow{display:grid;place-items:center;color:var(--cyan);font-size:20px}
+.side-stack{display:grid;gap:14px;min-width:0}.inventory-picker,.prize-picker,.multiplier-panel,.auto-panel{margin:0;padding:17px;border:1px solid #263b4c;border-radius:18px;background:linear-gradient(145deg,#101b26,#0b121a)}
+.picker-head{margin-bottom:13px}.picker-head strong,.multiplier-head strong,.auto-head strong{font-size:11px;letter-spacing:.13em}.picker-head span{color:var(--lime)}
+.inventory-grid,.prize-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));max-height:300px;gap:9px}
+.inventory-card,.prize-card{border-color:#293f51;border-radius:12px;background:#111e2a;padding:10px;transition:border-color .16s,transform .16s}.inventory-card:hover,.prize-card:hover{border-color:#76c7e9;transform:translateY(-2px)}
+.inventory-card.selected,.prize-card.selected{border-color:var(--lime);background:#182a20;box-shadow:inset 0 0 0 1px #a3ff4f35}
+.inventory-card small,.prize-card small{color:var(--lime)}.inventory-card b,.prize-card b{font-size:10px}
+.picker-filters{grid-template-columns:minmax(0,1.4fr) minmax(120px,.8fr);gap:8px}.picker-filters input,.picker-filters select,.field select,.field input,.multiplier-input,.auto-field input,.auto-field select{background:#08121b;border-color:#30495d;border-radius:10px;color:#eaf4fa}
+.prize-grid{max-height:370px}
+.multiplier-panel{display:grid;gap:10px}.multiplier-head{display:flex;justify-content:space-between;align-items:center}.multiplier-head span{color:var(--lime);font-weight:900}
+.multiplier-input{width:100%;padding:12px;border:1px solid #30495d;font:inherit}
+.multiplier-presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.multiplier-preset{border:1px solid #30495d;border-radius:10px;background:#111e2a;color:#dce8ef;padding:10px 8px;font-weight:900}.multiplier-preset.active,.multiplier-preset:hover{border-color:var(--lime);color:var(--lime);background:#18291e}
+.multiplier-help,.auto-help{color:var(--muted);font-size:11px}
+.mode-tabs{display:flex;gap:8px;padding:5px;border:1px solid #293e50;border-radius:13px;background:#09121b}.mode-tab{flex:1;border:0;border-radius:9px;padding:12px;background:transparent;color:#8ea2b3;font-size:11px;font-weight:900;letter-spacing:.1em}.mode-tab.active{background:#1c3021;color:var(--lime)}
+.auto-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.auto-field label{font-size:11px;color:#b7c7d4}.auto-field input,.auto-field select{width:100%;padding:10px;margin-top:6px}.auto-check{font-size:12px;color:#c2d0db}.auto-stop{border:1px solid #a34b4b;background:#2a1518;color:#ff9b9b;border-radius:10px;padding:11px}
+.chance{text-align:center;color:var(--lime);font-size:16px;margin:16px 0 6px}.result{border-radius:12px}.note{font-size:11px;color:#8194a5;line-height:1.6;margin:16px 0 0}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}.balance-line{position:static;text-align:left;margin-bottom:10px}.balance-line b{display:inline;margin-left:8px}.spin-toggle-row{top:20px}.stage{padding:16px}}
+@media(max-width:560px){.wrap{width:calc(100% - 22px)}.head{padding:24px 0 16px}.upgrade{padding:12px;border-radius:17px}.stage{padding:12px}.slots{grid-template-columns:1fr 22px 1fr;gap:5px}.slot{padding:10px 5px;min-height:105px}.slot b{font-size:10px}.slot small{font-size:9px}.chance-wheel{width:min(310px,78vw)}.inventory-grid,.prize-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:270px}.picker-filters{grid-template-columns:1fr 1fr}.picker-filters input:first-child{grid-column:1/-1}.auto-grid{grid-template-columns:1fr}.balance-slider-box{padding:12px}}
+
+</style></head>
+<body><header><div class="wrap nav"><a class="brand" href="./index.html">FALCON <span>CASE</span></a><a class="back" href="./account.html">АККАУНТ / БАЛАНС</a></div></header>
+<main class="wrap"><div class="head"><div class="eyebrow">FALCON CASE / UPGRADE LAB</div><h1>UPGRADE</h1><p>Собери ставку, выбери цель и испытай шанс получить более дорогой предмет.</p></div>
+<section class="upgrade">
+<div class="balance-line">ДОСТУПНЫЙ БАЛАНС <b id="balance">—</b></div>
+<div class="workspace">
+<section class="stage">
+<div class="stage-label"><span>01 / UPGRADE ENGINE</span><span>SERVER VERIFIED</span></div>
+<div class="spin-toggle-row"><button type="button" class="spin-toggle" id="spinModeToggle" aria-label="Включить быстрый режим прокрутки" aria-pressed="false" title="Медленный режим">⚡</button></div>
+<div class="wheel-wrap"><div class="chance-wheel" id="chanceWheel" role="img" aria-label="Рулетка апгрейда: зелёная зона — WIN, красная — LOSE"><canvas class="wheel-canvas" id="upgradeWheelCanvas" aria-label="Upgrade roulette"></canvas><div class="wheel-core" aria-hidden="true"></div></div></div>
+<div class="balance-slider-box"><div class="balance-slider-head"><label for="balanceInput">ДОБАВИТЬ С БАЛАНСА</label><strong id="balanceAmount">0,00 ₽</strong></div><input id="balanceInput" class="balance-slider" type="range" min="0" max="0" step="0.01" value="0" disabled aria-label="Сумма добавления с баланса"><div class="balance-slider-foot"><span>0 ₽</span><span id="balanceMax">0 ₽</span></div></div>
+<button class="run" id="run" disabled>ЗАПУСТИТЬ АПГРЕЙД</button>
+<div class="slots"><div class="slot"><div><div class="symbol" id="fromIcon">🎒</div><b id="fromName">Твой предмет</b><small id="fromValue">Загружаем инвентарь…</small></div></div><div class="arrow">➜</div><div class="slot"><div><div class="symbol" id="toIcon">💎</div><b id="toName">Целевой предмет</b><small id="toValue">Выбери предмет дороже</small></div></div></div>
 <div class="chance" id="chance">Выбери предметы</div><div class="result" id="result" role="status" aria-live="polite"></div>
-<p class="note">Результат и шанс каждой попытки рассчитывает сервер. При неудаче использованная ставка списывается; при успехе целевой предмет поступает в инвентарь. Автоапгрейд выполняет отдельные подтверждённые сервером попытки и ограничивается заданным лимитом расхода.</p><div class="empty" id="empty" hidden></div></section></main>
+</section>
+<aside class="side-stack">
+<section class="multiplier-panel"><div class="multiplier-head"><strong>МНОЖИТЕЛЬ ЦЕЛИ</strong><span id="actualMultiplier">—</span></div><input class="multiplier-input" id="targetMultiplier" type="number" min="1.2" max="9000" step="0.1" value="2.0" inputmode="decimal" aria-label="Множитель целевого предмета"><div class="multiplier-presets"><button type="button" class="multiplier-preset" data-multiplier="1.5">×1.5</button><button type="button" class="multiplier-preset active" data-multiplier="2">×2</button><button type="button" class="multiplier-preset" data-multiplier="5">×5</button><button type="button" class="multiplier-preset" data-multiplier="10">×10</button></div><small class="multiplier-help">Быстрый подбор цели по множителю. Конкретный предмет можно выбрать вручную ниже.</small></section>
+<section class="inventory-picker"><div class="picker-head"><strong>МОЙ ИНВЕНТАРЬ</strong><span id="inventoryCount">Загрузка…</span></div><div style="display:flex;gap:8px;margin:-3px 0 10px"><button type="button" class="multiplier-preset" id="selectAllInventory">ВЫБРАТЬ ВСЁ</button><button type="button" class="multiplier-preset" id="clearInventorySelection">СБРОСИТЬ</button></div><div class="inventory-grid" id="inventoryGrid"><div class="picker-empty">Загружаем твои скины…</div></div><select id="sourceSelect" hidden disabled><option value="">Без скина</option></select><small class="multiplier-help">Можно выбрать несколько предметов. Списываются только отмеченные предметы.</small></section>
+<section class="prize-picker"><div class="picker-head"><strong>КАТАЛОГ CS2</strong><span id="prizeCount">Загрузка рынка…</span></div><div class="picker-filters"><input id="prizeSearch" type="search" placeholder="Найти предмет…" aria-label="Поиск приза по названию"><select id="priceSort" aria-label="Сортировка по цене"><option value="asc" selected>Сначала дешевле</option><option value="desc">Сначала дороже</option></select><input id="priceMin" type="number" min="0" step="1" inputmode="decimal" placeholder="Цена от ₽" aria-label="Минимальная цена"><input id="priceMax" type="number" min="0" step="1" inputmode="decimal" placeholder="Цена до ₽" aria-label="Максимальная цена"></div><div class="prize-grid" id="prizeGrid"><div class="picker-empty">Загружаем каталог…</div></div></section>
+<section class="mode-tabs" role="tablist" aria-label="Режим апгрейда"><button type="button" id="manualMode" class="mode-tab active" aria-pressed="true">РУЧНОЙ</button><button type="button" id="autoMode" class="mode-tab" aria-pressed="false">АВТОАПГРЕЙД</button></section>
+<section class="auto-panel" id="autoPanel" hidden><div class="auto-head"><strong>НАСТРОЙКИ АВТОАПГРЕЙДА</strong><span>ТОЛЬКО БАЛАНС</span></div><div class="auto-grid"><div class="auto-field"><label for="autoPlays">Количество попыток</label><input id="autoPlays" type="number" min="1" max="20" step="1" value="5"></div><div class="auto-field"><label for="autoBudget">Лимит расхода, ₽</label><input id="autoBudget" type="number" min="10" step="1" placeholder="Укажи лимит"></div><div class="auto-field"><label for="autoLossFactor">Множитель ставки после проигрыша</label><input id="autoLossFactor" type="number" min="1" max="5" step="0.1" value="1"></div><div class="auto-field"><label for="autoDelay">Пауза между попытками</label><select id="autoDelay"><option value="0">Без паузы</option><option value="1" selected>1 секунда</option><option value="3">3 секунды</option></select></div></div><label class="auto-check"><input id="autoStopOnWin" type="checkbox" checked> Остановиться после выигрыша</label><small class="auto-help">Каждая попытка отдельно подтверждается сервером. При сетевой ошибке повтор автоматически не выполняется.</small><button type="button" id="stopAuto" class="auto-stop" hidden>ОСТАНОВИТЬ ПОСЛЕ ТЕКУЩЕЙ ПОПЫТКИ</button><div class="auto-log" id="autoLog" aria-live="polite">История текущего запуска появится здесь.</div></section>
+</aside></div>
+<p class="note">Результат и шанс каждой попытки рассчитывает сервер. При неудаче использованная ставка списывается; при успехе целевой предмет поступает в инвентарь. Не обновляй страницу во время выполнения попытки.</p><div class="empty" id="empty" hidden></div></section></main>
 <script>
 const $=id=>document.getElementById(id);let catalog={balance_kopecks:0,items:[],inventory:[],market:null},busy=false,selectedTargetId="",spinMode="slow",lastOutcome=null,upgradeMode="manual",autoStopRequested=false,selectedInventoryIds=new Set();
 const imageLookupStarted=new Set();let targetVisibleLimit=120;
