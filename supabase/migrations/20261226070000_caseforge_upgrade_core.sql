@@ -17,7 +17,8 @@ alter table public.upgrade_attempts
   add column if not exists server_seed_hash text,
   add column if not exists client_seed text,
   add column if not exists nonce bigint,
-  add column if not exists awarded_inventory_id bigint;
+  add column if not exists awarded_inventory_id bigint,
+  add column if not exists input_item_name text;
 
 create or replace function public.falcon_upgrade_attempt_caseforge(
   p_steam_id text,
@@ -66,6 +67,7 @@ declare
   v_client_seed text;
   v_nonce bigint;
   v_digest bytea;
+  v_new_seed text;
 begin
   if p_steam_id is null or p_steam_id !~ '^[0-9]{17}$' or p_request_id is null then
     raise exception 'Invalid request';
@@ -147,11 +149,12 @@ begin
   v_threshold := floor(v_chance * 10000)::integer;
 
   -- One committed seed per Steam account; the nonce is shared by all upgrades.
+  v_new_seed := encode(extensions.gen_random_bytes(32), 'hex');
   insert into public.upgrade_fairness_seeds(steam_id, server_seed, server_seed_hash, client_seed, nonce)
   values (
     p_steam_id,
-    encode(extensions.gen_random_bytes(32), 'hex'),
-    encode(extensions.digest(extensions.gen_random_bytes(32), 'sha256'), 'hex'),
+    v_new_seed,
+    encode(extensions.digest(convert_to(v_new_seed, 'UTF8'), 'sha256'), 'hex'),
     encode(extensions.gen_random_bytes(16), 'hex'),
     0
   )
@@ -174,7 +177,7 @@ begin
     'sha256'
   );
   v_roll := mod((('x' || substr(encode(v_digest, 'hex'), 1, 8))::bit(32)::bigint), 1000000)::integer;
-  v_result := case when v_roll < v_threshold * 100 then 'success' else 'failed' end;
+  v_result := case when v_roll < v_threshold then 'success' else 'failed' end;
 
   update public.inventory inv
   set status = 'consumed'
@@ -210,7 +213,7 @@ begin
   ) values (
     p_steam_id, v_first_id, p_inventory_ids, v_target.id,
     v_chance, v_result, p_balance_kopecks, v_input_value,
-    v_target.market_price_kopecks, p_request_id, v_roll, v_threshold * 100,
+    v_target.market_price_kopecks, p_request_id, v_roll, v_threshold,
     v_server_seed_hash, v_client_seed, v_nonce, v_awarded_id
   );
 
@@ -223,7 +226,7 @@ begin
   input_value_kopecks := v_input_value;
   target_value_kopecks := v_target.market_price_kopecks;
   balance_spent_kopecks := p_balance_kopecks;
-  win_threshold := v_threshold * 100;
+  win_threshold := v_threshold;
   server_seed_hash := v_server_seed_hash;
   client_seed := v_client_seed;
   nonce := v_nonce;
