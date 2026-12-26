@@ -255,7 +255,7 @@ function wheelGeometry(chance,serverWheel){
 }
 const wheelCanvas=$("upgradeWheelCanvas"),wheelCtx=wheelCanvas&&wheelCanvas.getContext("2d");
 let wheelRotation=0,activeWheelRun=null,wheelRunId=0;
-function drawWheel(chance,serverWheel,rotation=wheelRotation){
+function drawWheel(chance,serverWheel,rotation=wheelRotation,pointerDeflection=0){
  if(!wheelCanvas||!wheelCtx)return;
  const rect=wheelCanvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
  const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
@@ -280,16 +280,17 @@ function drawWheel(chance,serverWheel,rotation=wheelRotation){
   ctx.strokeStyle=major?"#eaffef":"#effff3";ctx.globalAlpha=major?1:medium?.72:.38;ctx.lineWidth=major?2.1:1;ctx.stroke();
  }
  ctx.globalAlpha=1;ctx.restore();
- // The pointer is stationary at 12 o'clock; only the wheel disc spins.
- const a=-Math.PI/2,ux=Math.cos(a),uy=Math.sin(a),px=-uy,py=ux;
- const inner=42,outer=132;
- ctx.save();ctx.shadowColor="#54f58b";ctx.shadowBlur=12;
- ctx.beginPath();ctx.moveTo(150+ux*inner,150+uy*inner);ctx.lineTo(150+ux*outer,150+uy*outer);
- ctx.strokeStyle="#f4fff7";ctx.lineWidth=5;ctx.lineCap="round";ctx.stroke();
- ctx.beginPath();ctx.moveTo(150+ux*outer,150+uy*outer);
- ctx.lineTo(150+ux*(outer-17)+px*9,150+uy*(outer-17)+py*9);
- ctx.lineTo(150+ux*(outer-17)-px*9,150+uy*(outer-17)-py*9);
- ctx.closePath();ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle="#54f58b";ctx.stroke();ctx.restore();
+ // Original FALCON spring pointer pivots at the top and reacts to passing marks.
+ const anchorX=150,anchorY=12,needleLength=43,angle=Math.max(-22,Math.min(22,pointerDeflection))*Math.PI/180;
+ const tipX=anchorX+Math.sin(angle)*needleLength,tipY=anchorY+Math.cos(angle)*needleLength,side=8;
+ ctx.save();ctx.shadowColor="#54f58b";ctx.shadowBlur=13;
+ ctx.beginPath();ctx.moveTo(anchorX,anchorY);ctx.lineTo(tipX,tipY);
+ ctx.strokeStyle="#eafff0";ctx.lineWidth=4.5;ctx.lineCap="round";ctx.stroke();
+ ctx.beginPath();ctx.moveTo(tipX,tipY+8);
+ ctx.lineTo(tipX-side+Math.sin(angle)*5,tipY-5+Math.cos(angle)*5);
+ ctx.lineTo(tipX+side+Math.sin(angle)*5,tipY-5+Math.cos(angle)*5);
+ ctx.closePath();ctx.fillStyle="#a3ff4f";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#effff3";ctx.stroke();
+ ctx.beginPath();ctx.arc(anchorX,anchorY,5,0,Math.PI*2);ctx.fillStyle="#f5fff7";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#54f58b";ctx.stroke();ctx.restore();
  ctx.beginPath();ctx.arc(150,150,7,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#54f58b";ctx.stroke();
 }
 function paintWheel(chance,serverWheel){drawWheel(chance,serverWheel,wheelRotation);}
@@ -320,13 +321,24 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
    resolve();
   };
   activeWheelRun={id,cancel:()=>finish(false)};
+  let previousRotation=from,previousTick=Math.floor(from/(360/200)),pointerKick=0,pointerDeflection=0;
   const frame=now=>{
    if(done||id!==wheelRunId)return;if(started===null)started=now;
    const p=Math.min(1,Math.max(0,(now-started)/duration)),eased=1-Math.pow(1-p,5);
-   wheelRotation=normalize(from+delta*eased);drawWheel(pct,serverWheel,wheelRotation);
+   wheelRotation=normalize(from+delta*eased);
+   const tick=Math.floor((from+delta*eased)/(360/200));
+   if(tick!==previousTick){pointerKick=Math.min(15,5+Math.abs(tick-previousTick)*1.8);previousTick=tick;}
+   const frameDelta=Math.max(0,Math.min(50,now-(frame.lastTime||now)));frame.lastTime=now;
+   const velocity=frameDelta?Math.abs(wheelRotation-previousRotation)/frameDelta:0;
+   const targetDeflection=Math.min(18,velocity*2.8)*Math.sign(delta);
+   pointerDeflection+=(targetDeflection-pointerDeflection)*Math.min(1,frameDelta/38);
+   pointerDeflection-=Math.sign(pointerDeflection)*Math.min(Math.abs(pointerDeflection),pointerKick);
+   pointerKick*=Math.pow(0.12,frameDelta/16.67);
+   previousRotation=wheelRotation;
+   drawWheel(pct,serverWheel,wheelRotation,pointerDeflection);
    if(p>=1)finish(true);else raf=requestFrame(frame);
   };
-  drawWheel(pct,serverWheel,from);
+  drawWheel(pct,serverWheel,from,0);
   raf=requestFrame(frame);
   // Backgrounded mobile tabs may throttle frames; watchdog commits the exact server stop and releases the lock.
   timer=setTimeout(()=>finish(true),duration+1800);
