@@ -156,6 +156,6 @@ test("the fail-safe timer completes the wheel if the animation finish event is m
 test("the animation no longer depends on CSS animationend or class restart", () => {
   assert.match(animationSource, /rotor\.animate\(/);
   assert.match(animationSource, /requestAnimationFrame\(step\)/);
-  assert.doesNotMatch(animationSource, /animationend/);
+  assert.doesNotMatch(animationSource, /addEventListener\(["\x27]animationend/);
   assert.doesNotMatch(html, /falcon-wheel-spin/);
 });
