@@ -124,7 +124,7 @@ function wheelGeometry(chance,serverWheel){
  return {span,angle,start,rollAngle:null};
 }
 function rollToWheelAngle(roll,g){return g.start+(Number(roll)-0.5)*360/10000;}
-const WHEEL_TICK_SPACE=10000;
+const WHEEL_TICK_SPACE=1000000;
 const WHEEL_CIRCUMFERENCE=2*Math.PI*120;
 const WHEEL_SPIN_MS=3600;
 const WHEEL_FULL_TURNS=4;
@@ -144,17 +144,17 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
   if(!serverWheel||!Number.isFinite(Number(serverWheel.roll_angle_deg))||
      !Number.isFinite(Number(serverWheel.win_start_deg))||
      !Number.isFinite(Number(serverWheel.win_span_deg))||
-     !Number.isInteger(roll)||roll<1||roll>WHEEL_TICK_SPACE){
+     !Number.isInteger(roll)||roll<0||roll>=WHEEL_TICK_SPACE){
    reject(new Error("Сервер не вернул точную геометрию выпавшего сектора"));return;
   }
   const winningRolls=Number(serverWheel.winning_rolls);
   const expectedSpan=winningRolls*360/WHEEL_TICK_SPACE;
-  const expectedRollAngle=Number(serverWheel.win_start_deg)+(roll-0.5)*360/WHEEL_TICK_SPACE;
+  const expectedRollAngle=roll*360/WHEEL_TICK_SPACE;
   const angleError=Math.abs(((Number(serverWheel.roll_angle_deg)-expectedRollAngle+540)%360)-180);
   const expectedResult=roll<=winningRolls?"success":"failed";
   if(!Number.isInteger(winningRolls)||winningRolls<1||winningRolls>WHEEL_TICK_SPACE||
      Math.abs(Number(serverWheel.win_span_deg)-expectedSpan)>0.0001||
-     angleError>0.0001||winningRolls!==Math.round(pct*100)||result!==expectedResult){
+     angleError>0.0001||winningRolls!==Math.floor(pct*10000)||result!==expectedResult){
    reject(new Error("Сервер вернул несогласованный результат или геометрию рулетки"));return;
   }
   // CaseForge-style gauge: one server roll determines the exact needle stop.
