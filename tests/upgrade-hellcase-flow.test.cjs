@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const html = fs.readFileSync(path.join(__dirname, "..", "upgrade.html"), "utf8");
 const api = fs.readFileSync(path.join(__dirname, "..", "api", "upgrade.js"), "utf8");
-const migration = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "20261226040000_hellcase_style_multi_item_upgrade.sql"), "utf8");
+const migration = fs.readFileSync(path.join(__dirname, "..", "supabase", "migrations", "20261226033820_hellcase_style_multi_item_upgrade.sql"), "utf8");
 
 test("Inventory supports selecting multiple items and select-all/clear", () => {
   assert.match(html, /selectedInventoryIds=new Set\(\)/);
