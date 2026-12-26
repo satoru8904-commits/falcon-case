@@ -117,7 +117,7 @@ test("server outcome remains authoritative even if local roll math would disagre
   h.tick(100);
   h.tick(2701);
   await pending;
-  assert.equal(h.nodes.wheelCaption.textContent, "WIN · 7500");
+  assert.equal(h.nodes.wheelCaption.textContent, "WIN · 7 500");
   assert.ok(Math.abs(h.context.angle() - normalize(wheel.roll_angle_deg)) < 1e-8);
 });
 
@@ -133,7 +133,7 @@ test("a cancelled stale frame cannot overwrite the next server result", async ()
   h.tick(2000);
   h.tick(4601);
   await second;
-  assert.equal(h.nodes.wheelCaption.textContent, "LOSE · 9000");
+  assert.equal(h.nodes.wheelCaption.textContent, "LOSE · 9 000");
   assert.ok(Math.abs(h.context.angle() - normalize(secondWheel.roll_angle_deg)) < 1e-8);
   assert.equal(h.context.active(), null);
   assert.equal(h.frames.size, 0);
