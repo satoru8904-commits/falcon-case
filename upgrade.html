@@ -254,7 +254,7 @@ function wheelGeometry(chance,serverWheel){
  return {wins,span,start};
 }
 const wheelCanvas=$("upgradeWheelCanvas"),wheelCtx=wheelCanvas&&wheelCanvas.getContext("2d");
-let wheelRotation=0,activeWheelRun=null,wheelRunId=0;
+let wheelRotation=270,activeWheelRun=null,wheelRunId=0;
 function drawWheel(chance,serverWheel,rotation=wheelRotation){
  if(!wheelCanvas||!wheelCtx)return;
  const rect=wheelCanvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
