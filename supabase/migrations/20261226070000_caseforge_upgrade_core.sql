@@ -175,7 +175,7 @@ begin
 
   v_digest := extensions.hmac(
     convert_to(v_client_seed || ':' || v_nonce::text, 'UTF8'),
-    decode(v_server_seed, 'hex'),
+    convert_to(v_server_seed, 'UTF8'),
     'sha256'
   );
   v_roll := mod((('x' || substr(encode(v_digest, 'hex'), 1, 8))::bit(32)::bigint), 1000000)::integer;
@@ -208,12 +208,12 @@ begin
   end if;
 
   insert into public.upgrade_attempts(
-    steam_id, input_inventory_id, input_inventory_ids, target_item_id,
+    steam_id, input_inventory_id, input_inventory_ids, input_item_name, target_item_id,
     chance, result, balance_spent_kopecks, input_value_kopecks,
     target_value_kopecks, request_id, roll_number, win_threshold,
     server_seed_hash, client_seed, nonce, awarded_inventory_id
   ) values (
-    p_steam_id, v_first_id, p_inventory_ids, v_target.id,
+    p_steam_id, v_first_id, p_inventory_ids, v_input_name, v_target.id,
     v_chance, v_result, p_balance_kopecks, v_input_value,
     v_target.market_price_kopecks, p_request_id, v_roll, v_threshold,
     v_server_seed_hash, v_client_seed, v_nonce, v_awarded_id
