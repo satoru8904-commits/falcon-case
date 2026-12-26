@@ -11,7 +11,7 @@ test("Upgrade UI uses the CaseForge-style needle gauge with server roll only",()
   assert.ok(html.includes('id="gaugeNeedle"'));
   assert.ok(html.includes("const WHEEL_TICK_SPACE=1000000;"));
   assert.ok(html.includes("const destination=((roll/WHEEL_TICK_SPACE)*360)%360;"));
-  assert.ok(html.includes("const expectedResult=roll<=winningRolls?\"success\":\"failed\""));
+  assert.ok(html.includes("const expectedResult=roll<winningRolls?\"success\":\"failed\""));
 });
 
 test("Upgrade API calls the new fairness RPC and builds wheel from its threshold",()=>{
