@@ -103,7 +103,7 @@ test("ten consecutive spins stop at each exact server-provided roll angle", asyn
     await pending;
     assert.ok(Math.abs(h.context.angle() - normalize(wheel.roll_angle_deg)) < 1e-8, "spin " + (i + 1) + " must end on the server roll");
     assert.equal(h.context.active(), null);
-    assert.equal(h.nodes.wheelCaption.textContent, (result === "success" ? "WIN · " : "LOSE · ") + formatRoll(roll);
+    assert.equal(h.nodes.wheelCaption.textContent, (result === "success" ? "WIN · " : "LOSE · ") + formatRoll(roll));
     assert.equal(h.frames.size, 0);
     assert.equal(h.timers.size, 0);
     time += duration + 100;
