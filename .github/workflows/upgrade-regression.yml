@@ -1,4 +1,4 @@
-name: Upgrade regression tests
+name: Upgrade regression tests # CaseForge-inspired rebuild validation
 
 on:
   pull_request:
