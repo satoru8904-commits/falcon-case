@@ -134,9 +134,8 @@ function paintWheel(chance,serverWheel){
 let wheelRotation=0,activeWheelAnimation=null,wheelAnimationToken=0;
 function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
  return new Promise((resolve,reject)=>{
-  const rotor=$("wheelRotatingGroup"),wheel=$("chanceWheel");
-  const pct=Number(chance),roll=Number(rollNumber);
-  if(!rotor||!wheel){reject(new Error("Элементы рулетки не найдены"));return;}
+  const rotor=$("wheelRotatingGroup"),pct=Number(chance),roll=Number(rollNumber);
+  if(!rotor){reject(new Error("Элементы рулетки не найдены"));return;}
   if(!Number.isFinite(pct)||pct<=0||pct>75||(result!=="success"&&result!=="failed")){
    reject(new Error("Сервер вернул некорректный исход апгрейда"));return;
   }
@@ -153,21 +152,23 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
   const expectedSpan=winningRolls*360/10000;
   const expectedRollAngle=winStart+(roll-0.5)*360/10000;
   const angleError=Math.abs(((rollAngleRaw-expectedRollAngle+540)%360)-180);
+  const expectedResult=roll<=winningRolls?"success":"failed";
   if(!Number.isInteger(winningRolls)||winningRolls<1||winningRolls>10000||
-     Math.abs(winSpan-expectedSpan)>0.0001||angleError>0.0001){
-   reject(new Error("Сервер вернул несогласованную геометрию рулетки"));return;
+     Math.abs(winSpan-expectedSpan)>0.0001||angleError>0.0001||
+     Math.abs(winningRolls-Math.round(pct*100))>0||result!==expectedResult){
+   reject(new Error("Сервер вернул несогласованный результат или геометрию рулетки"));return;
   }
-  // The server's roll_number and roll_angle_deg remain authoritative.
-  // Each attempt gets a fresh Web Animation instance; no CSS class restart
-  // or animationend event is required.
+
+  // Render only the server roll. RAF is used instead of WAAPI because SVG
+  // transform animations can behave differently across browsers/devices.
+  // The fail-safe commits the exact final angle even if RAF is throttled.
   const rollAngle=((rollAngleRaw%360)+360)%360;
   const destination=((360-rollAngle)%360+360)%360;
   const from=((wheelRotation%360)+360)%360;
   const delta=(destination-from+360)%360;
-  const fast=mode==="fast";
   const reducedMotion=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const turns=reducedMotion?1:(fast?3:8);
-  const duration=reducedMotion?850:(fast?2700:6500);
+  const turns=reducedMotion?1:(mode==="fast"?3:8);
+  const duration=reducedMotion?850:(mode==="fast"?2700:6500);
   const to=from+turns*360+delta;
   const finalRotation=((to%360)+360)%360;
   const token=++wheelAnimationToken;
@@ -175,7 +176,6 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
   activeWheelAnimation=null;
   if(previous)previous.cancel();
 
-  rotor.classList.remove("is-spinning");
   rotor.style.transformBox="view-box";
   rotor.style.transformOrigin="150px 150px";
   rotor.style.transform="rotate("+from+"deg)";
@@ -184,68 +184,35 @@ function animateServerOutcome(result,chance,rollNumber,mode,serverWheel){
   $("wheelPercent").textContent=pct.toFixed(2)+"%";
   $("wheelCaption").textContent="РУЛЕТКА КРУТИТСЯ";
 
-  let animation=null,frameId=0,failSafe=null,settled=false;
-  let finish=()=>{};
-  const stopEffects=()=>{
-   if(animation){
-    animation.onfinish=null;
-    animation.oncancel=null;
-    try{animation.cancel()}catch(_){}
-    animation=null;
-   }
-   if(frameId){
-    cancelAnimationFrame(frameId);
-    frameId=0;
-   }
-  };
-  const run={cancel:()=>{
-   stopEffects();
-   if(!settled)finish();
-  }};
-  activeWheelAnimation=run;
-  finish=()=>{
+  let frameId=0,failSafe=null,settled=false,startedAt=0;
+  const stopFrame=()=>{if(frameId){cancelAnimationFrame(frameId);frameId=0;}};
+  const finish=(commit)=>{
    if(settled)return;
    settled=true;
    if(failSafe!==null){clearTimeout(failSafe);failSafe=null;}
-   if(token!==wheelAnimationToken){
-    if(activeWheelAnimation===run)activeWheelAnimation=null;
-    stopEffects();
-    resolve();
-    return;
+   stopFrame();
+   if(token===wheelAnimationToken&&commit){
+    wheelRotation=finalRotation;
+    rotor.style.transform="rotate("+wheelRotation+"deg)";
+    $("wheelPercent").textContent=pct.toFixed(2)+"%";
+    $("wheelCaption").textContent=result==="success"?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";
    }
-   // Commit the exact final transform before cancelling the animation effect.
-   wheelRotation=finalRotation;
-   rotor.style.transform="rotate("+wheelRotation+"deg)";
    if(activeWheelAnimation===run)activeWheelAnimation=null;
-   stopEffects();
-   $("wheelPercent").textContent=pct.toFixed(2)+"%";
-   $("wheelCaption").textContent=result==="success"?"WIN · СЕРВЕР":"LOSE · СЕРВЕР";
    resolve();
   };
-
-  if(typeof rotor.animate==="function"){
-   try{
-    animation=rotor.animate(
-     [{transform:"rotate("+from+"deg)"},{transform:"rotate("+to+"deg)"}],
-     {duration,easing:"cubic-bezier(.08,.72,.12,1)",fill:"both"}
-    );
-    animation.onfinish=finish;
-    animation.oncancel=finish;
-   }catch(error){animation=null;console.warn("WAAPI wheel animation unavailable; using frame fallback",error);}
-  }
-  if(!animation){
-   const startedAt=performance.now();
-   const step=now=>{
-    if(settled)return;
-    const progress=Math.max(0,Math.min(1,(now-startedAt)/duration));
-    const eased=1-Math.pow(1-progress,4);
-    rotor.style.transform="rotate("+(from+(to-from)*eased)+"deg)";
-    if(progress>=1)finish();
-    else frameId=requestAnimationFrame(step);
-   };
-   frameId=requestAnimationFrame(step);
-  }
-  failSafe=setTimeout(finish,duration+1000);
+  const run={cancel:()=>finish(false)};
+  activeWheelAnimation=run;
+  const step=now=>{
+   if(settled||token!==wheelAnimationToken)return;
+   if(!startedAt)startedAt=now;
+   const progress=Math.max(0,Math.min(1,(now-startedAt)/duration));
+   const eased=1-Math.pow(1-progress,4);
+   rotor.style.transform="rotate("+(from+(to-from)*eased)+"deg)";
+   if(progress>=1)finish(true);
+   else frameId=requestAnimationFrame(step);
+  };
+  frameId=requestAnimationFrame(step);
+  failSafe=setTimeout(()=>finish(true),duration+750);
  });
 }
 function skinFallback(){return "◇"}
