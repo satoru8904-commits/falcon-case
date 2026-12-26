@@ -35,6 +35,7 @@ returns table(
   awarded_inventory_id bigint,
   input_item_name text,
   target_item_name text,
+  target_item_id bigint,
   input_value_kopecks bigint,
   target_value_kopecks bigint,
   balance_spent_kopecks bigint,
@@ -92,6 +93,7 @@ begin
     awarded_inventory_id := v_existing.awarded_inventory_id;
     input_item_name := coalesce(v_existing.input_item_name, 'Ставка');
     target_item_name := (select it.name from public.items it where it.id = v_existing.target_item_id);
+    target_item_id := v_existing.target_item_id;
     input_value_kopecks := v_existing.input_value_kopecks;
     target_value_kopecks := v_existing.target_value_kopecks;
     balance_spent_kopecks := v_existing.balance_spent_kopecks;
@@ -223,6 +225,7 @@ begin
   awarded_inventory_id := v_awarded_id;
   input_item_name := v_input_name;
   target_item_name := v_target.name;
+  target_item_id := v_target.id;
   input_value_kopecks := v_input_value;
   target_value_kopecks := v_target.market_price_kopecks;
   balance_spent_kopecks := p_balance_kopecks;
