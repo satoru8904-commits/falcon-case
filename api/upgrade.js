@@ -111,6 +111,14 @@ async function catalog(req,res){
  ]);
  if(!profile||!profile[0])return json(res,404,{error:"Profile not found"});
  const cacheQuery="items?skinsflow_game=eq.cs2&active=eq.true&market_price_kopecks=gte."+Math.round(minRub*100)+"&market_price_kopecks=lte."+Math.round(maxRub*100)+"&select=id,name,image_url,market_price_kopecks,skinsflow_price_usd,skinsflow_item_id,skinsflow_synced_at&order=market_price_kopecks.asc";
+ // Load persisted rows in bounded 1000-row pages before rendering the market.
+ // This is database-only and does not wait for SkinsFlow network requests.
+ let cachedRows=[],cacheOffset=0,cachePage;
+ do{
+  cachePage=await db(cacheQuery,{headers:{Range:cacheOffset+"-"+(cacheOffset+999),"Range-Unit":"items"}});
+  if(Array.isArray(cachePage)&&cachePage.length)cachedRows.push(...cachePage);
+  cacheOffset+=1000;
+ }while(Array.isArray(cachePage)&&cachePage.length===1000&&cacheOffset<20000);
  let providerError=null,offersSynced=0,mode="cached-market";
  // Serve the persisted catalog immediately. Live market pagination here used to
  // make up to 50 sequential provider requests before returning inventory/catalog,
