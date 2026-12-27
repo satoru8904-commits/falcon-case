@@ -30,13 +30,14 @@ async function resumeGame(){
  try{
   const d=await api("mines-current",{},"GET"),g=d.game;if(!g)return;
   game=g.id;mineCount=Number(g.mine_count);safe=Number(g.safe_reveals);stakeValue=Number(g.stake_value_kopecks);stakeKind=g.stake_kind;
-  revealed=new Set((g.revealed_tiles||[]).map(Number));
+  // The server keeps the original mine layout; only revealed safe tiles are restored to the client.
+  mineTiles=[];revealed=new Set((g.revealed_tiles||[]).map(Number));
   $("mineCount").value=String(mineCount);$("mineLabel").textContent=String(mineCount);
   $("mineCount").disabled=true;$("balance").disabled=true;$("skin").disabled=true;$("balanceTab").disabled=true;$("skinTab").disabled=true;$("start").disabled=true;
   $("cashout").disabled=safe<1;
   if(stakeKind==="skin"){$("skinTab").classList.add("selected");$("balanceTab").classList.remove("selected");$("balanceField").hidden=true;$("skinField").hidden=false;}
   else{$("balanceTab").classList.add("selected");$("skinTab").classList.remove("selected");$("balanceField").hidden=false;$("skinField").hidden=true;$("balance").value=(stakeValue/100).toFixed(2);}
-  renderBoard();updateStats();say("Продолжена незавершённая игра. Можешь продолжить или забрать выигрыш.");
+  renderBoard();updateStats();say("Игра восстановлена с сохранённого места. Поле и мины сохранены на сервере — можешь продолжить или забрать выигрыш.");
  }catch(e){say(e.message,true);}
 }
 resumeGame();
