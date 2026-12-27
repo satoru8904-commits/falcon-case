@@ -103,6 +103,40 @@
  .stake-panel .multiplier-preset{padding:3px 2px!important;min-height:22px!important;font-size:7px!important;line-height:1!important;border-radius:5px!important}
  .stake-panel .run{min-height:26px!important;margin-top:3px!important;padding:5px 6px!important;font-size:7px!important;letter-spacing:.04em!important;border-radius:6px!important}
 }
+
+/* Re-layout the 02 / STAKE card into a compact two-column control strip */
+@media(max-width:600px){
+ .upgrade-controls{gap:6px!important}
+ .upgrade-controls>.stake-panel{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  grid-template-areas:"heading heading" "balance multiplier" "launch launch"!important;
+  gap:5px!important;
+  align-content:start!important;
+  align-items:stretch!important;
+  padding:7px!important;
+  margin:0!important;
+  min-height:0!important;
+  height:auto!important;
+  grid-row:auto!important;
+  border-radius:10px!important
+ }
+ .stake-panel>.panel-heading{grid-area:heading!important;margin:0!important;padding:0 1px 2px!important}
+ .stake-panel>.panel-heading h2{font-size:12px!important;line-height:1.1!important;margin:1px 0 0!important}
+ .stake-panel>.panel-heading .panel-kicker{font-size:7px!important}
+ .stake-panel>.balance-slider-box{grid-area:balance!important;min-width:0!important;margin:0!important;padding:6px!important;border-radius:7px!important}
+ .stake-panel .balance-slider-head{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important}
+ .stake-panel .balance-slider-head label{font-size:6px!important;line-height:1.1!important}
+ .stake-panel .balance-slider-head strong{font-size:11px!important;line-height:1.1!important}
+ .stake-panel .balance-slider{margin:2px 0!important;height:12px!important}
+ .stake-panel .balance-slider-foot{font-size:6px!important;line-height:1!important}
+ .stake-panel>.multiplier-panel{grid-area:multiplier!important;min-width:0!important;margin:0!important;padding:6px!important;border-radius:7px!important}
+ .stake-panel .multiplier-head strong{font-size:7px!important;letter-spacing:.05em!important}
+ .stake-panel .multiplier-head span{font-size:10px!important}
+ .stake-panel .multiplier-presets.compact-presets{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important;margin-top:5px!important}
+ .stake-panel .multiplier-preset{min-width:0!important;min-height:23px!important;padding:4px 1px!important;font-size:7px!important;line-height:1!important;border-radius:5px!important}
+ .stake-panel>.run{grid-area:launch!important;width:100%!important;min-height:29px!important;height:29px!important;margin:0!important;padding:5px!important;font-size:8px!important;line-height:1!important;border-radius:6px!important}
+}
 </style></head>
 <body>
 <header class="site-header"><div class="wrap nav"><a class="brand" href="./index.html">FALCON <span>CASE</span></a><div class="header-right"><span class="header-tag">CS2 UPGRADE</span><a class="back" href="./account.html">АККАУНТ / БАЛАНС</a></div></div></header>
