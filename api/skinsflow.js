@@ -85,19 +85,8 @@ module.exports=async function(req,res){
     if(!name||!key||!Number.isFinite(price)||price<=0||price*usdToRub<10||price*usdToRub>maxPriceRub||knownNames.has(key)||seenNames.has(key))return;
     seenNames.add(key);missingNames.push(String(name).trim());
    };
-   // Scan descending live offers from $300 up to the configured RUB ceiling.
-   // Cursor paging is bounded; each cycle still imports at most 200 new names.
-   let highCursor=null;
-   for(let page=0;page<4&&missingNames.length<200;page++){
-    const q=new URLSearchParams({game:"cs2",price_from:"300",price_to:String(maxPriceUsd),sort_by:"-price"});
-    if(highCursor)q.set("cursor",highCursor);
-    const result=await skinsflow("/market/search?"+q.toString());
-    const rows=Array.isArray(result.data&&result.data.data)?result.data.data:[];
-    for(const offer of rows)addCandidate(String(offer.name||""),offer.price_usd);
-    highCursor=result.data&&result.data.next_cursor||null;
-    if(!highCursor||!rows.length)break;
-   }
-   // Fill remaining slots with the highest-priced names from the grouped feed.
+   // The grouped live market feed is the stable source for price-ranked catalog discovery.
+   // Sort the complete feed locally so the most expensive unique names are resolved first.
    const sortedMarketRows=[...marketRows].sort((a,b)=>Number(b.price_usd||0)-Number(a.price_usd||0));
    for(const row of sortedMarketRows){
     if(missingNames.length>=200)break;
