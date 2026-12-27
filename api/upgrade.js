@@ -158,7 +158,8 @@ async function catalog(req,res){
   const imageMap=await loadSkinImageCatalog();
   const imageOffers=offers.map(x=>{
    const supplied=[x.image_url,x.image,x.icon_url,x.icon].find(v=>typeof v==="string"&&v.startsWith("https://"));
-   const exact=String(x.name||"").normalize("NFKC").toLowerCase().replace(/\\s+/g," ").trim();\n   const image=supplied||imageMap.get("exact:"+exact)||imageMap.get("base:"+normalizeSkinName(x.name));
+   const exact=String(x.name||"").normalize("NFKC").toLowerCase().replace(/\\s+/g," ").trim();
+   const image=supplied||imageMap.get("exact:"+exact)||imageMap.get("base:"+normalizeSkinName(x.name));
    return image?{...x,image_url:image}:null;
   }).filter(Boolean);
   const existingNames=new Set((cachedRows||[]).map(x=>String(x.name||"").normalize("NFKC").trim().toLowerCase().replace(/\\s+/g," ")));
