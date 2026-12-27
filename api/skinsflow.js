@@ -102,9 +102,10 @@ module.exports=async function(req,res){
     if(!previous||price<previous.skinsflow_price_usd)bestByName.set(key,{skinsflow_game:"cs2",skinsflow_item_id:itemId,name:name.slice(0,200),skinsflow_price_usd:price,skinsflow_synced_at:new Date().toISOString(),market_price_kopecks:Math.max(1,Math.round(price*usdToRub*100)),active:true});
    }
    const newItems=Array.from(bestByName.values());
-   // Resolve each new item's own image; persist only verified name matches.
+   // A new catalog row is eligible only when its own item-name match produced an HTTPS image.
    const imageResult=await attachNewSkinImages(newItems);
-   if(newItems.length)await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(newItems),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
+   const verifiedItems=newItems.filter(item=>typeof item.image_url==="string"&&item.image_url.startsWith("https://"));
+   if(verifiedItems.length)await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(verifiedItems),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
    const updates=[];
    for(const item of local||[]){
     const p=prices.get(String(item.name||"").trim().toLowerCase());
