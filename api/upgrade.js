@@ -40,7 +40,12 @@ async function loadSkinImageCatalog(){
       const image=typeof row.image==="string"&&row.image.startsWith("https://")?row.image:null;
       if(!image)continue;
       const keys=[row.name,row.market_hash_name].filter(Boolean);
-      for(const key of keys){const normalized=normalizeSkinName(key);if(normalized&&!map.has(normalized))map.set(normalized,image);}
+      for(const key of keys){
+       const exact=String(key||"").normalize("NFKC").toLowerCase().replace(/\\s+/g," ").trim();
+       const normalized=normalizeSkinName(key);
+       if(exact&&!map.has("exact:"+exact))map.set("exact:"+exact,image);
+       if(normalized&&!map.has("base:"+normalized))map.set("base:"+normalized,image);
+      }
      }
     }catch(error){console.warn("CS2 image catalog source failed:",file,error.message);}
    }));
@@ -54,7 +59,7 @@ async function steamImage(name){
   const map=await loadSkinImageCatalog();
   const exact=String(name||"").normalize("NFKC").toLowerCase().replace(/\s+/g," ").trim();
   const normalized=normalizeSkinName(name);
-  return map.get(exact)||map.get(normalized)||null;
+  return map.get("exact:"+exact)||map.get("base:"+normalized)||null;
  }catch(error){console.warn("CS2 catalog image lookup failed for",name,error&&error.message);return null;}
 }
 async function lookupImages(req,res){
@@ -153,7 +158,7 @@ async function catalog(req,res){
   const imageMap=await loadSkinImageCatalog();
   const imageOffers=offers.map(x=>{
    const supplied=[x.image_url,x.image,x.icon_url,x.icon].find(v=>typeof v==="string"&&v.startsWith("https://"));
-   const image=supplied||imageMap.get(normalizeSkinName(x.name));
+   const exact=String(x.name||"").normalize("NFKC").toLowerCase().replace(/\\s+/g," ").trim();\n   const image=supplied||imageMap.get("exact:"+exact)||imageMap.get("base:"+normalizeSkinName(x.name));
    return image?{...x,image_url:image}:null;
   }).filter(Boolean);
   const existingNames=new Set((cachedRows||[]).map(x=>String(x.name||"").normalize("NFKC").trim().toLowerCase().replace(/\\s+/g," ")));
@@ -182,7 +187,7 @@ async function catalog(req,res){
  if(missingImages.length){
   const imageMap=await loadSkinImageCatalog();
   await Promise.all(missingImages.map(async row=>{
-   const image=imageMap.get(normalizeSkinName(row.name));
+   const exact=String(row.name||"").normalize("NFKC").toLowerCase().replace(/\\s+/g," ").trim();\n   const image=imageMap.get("exact:"+exact)||imageMap.get("base:"+normalizeSkinName(row.name));
    if(!image)return;
    await db("items?id=eq."+encodeURIComponent(row.id),{method:"PATCH",body:JSON.stringify({image_url:image}),headers:{Prefer:"return=minimal"}});
    row.image_url=image;
