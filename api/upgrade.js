@@ -137,6 +137,11 @@ async function catalog(req,res){
 async function mines(req,res){
  const session=readSession(req);if(!session)return json(res,401,{error:"Steam sign-in required"});
  const action=String((req.query&&req.query.action)||"");
+ if(action==="mines-current"){
+  if(req.method!=="GET")return json(res,405,{error:"Method not allowed"});
+  const rows=await db("mines_games?steam_id=eq."+encodeURIComponent(session.steamId)+"&status=eq.active&select=id,mine_count,revealed_tiles,safe_reveals,stake_kind,stake_value_kopecks&order=created_at.desc&limit=1");
+  return json(res,200,{game:rows&&rows[0]||null});
+ }
  if(action==="mines-history"){
   if(req.method!=="GET")return json(res,405,{error:"Method not allowed"});
   const rows=await db("mines_games?steam_id=eq."+encodeURIComponent(session.steamId)+"&select=id,mine_count,safe_reveals,stake_kind,stake_value_kopecks,status,payout_value_kopecks,created_at,finished_at&order=created_at.desc&limit=20");
