@@ -16,6 +16,7 @@ create table if not exists public.mines_games (
  finished_at timestamptz
 );
 create index if not exists mines_games_user_recent on public.mines_games(steam_id,created_at desc);
+create unique index if not exists mines_games_one_active_per_user on public.mines_games(steam_id) where status='active';
 alter table public.mines_games enable row level security;
 
 create or replace function public.falcon_mines_multiplier(p_mines integer,p_safe integer)
@@ -71,11 +72,11 @@ begin
  v_hit:=p_tile=any(g.mine_tiles);
  if v_hit then
   update public.mines_games set revealed_tiles=array_append(revealed_tiles,p_tile::smallint),status='lost',finished_at=now() where id=g.id;
-  game_status:='lost';safe_reveals:=g.safe_reveals;multiplier:=falcon_mines_multiplier(g.mine_count,g.safe_reveals);hit_mine:=true;mine_tiles:=g.mine_tiles;
+  game_status:='lost';safe_reveals:=g.safe_reveals;multiplier:=public.falcon_mines_multiplier(g.mine_count,g.safe_reveals);hit_mine:=true;mine_tiles:=g.mine_tiles;
  else
   update public.mines_games set revealed_tiles=array_append(revealed_tiles,p_tile::smallint),safe_reveals=safe_reveals+1 where id=g.id returning * into g;
   game_status:='active';safe_reveals:=g.safe_reveals;multiplier:=falcon_mines_multiplier(g.mine_count,g.safe_reveals);hit_mine:=false;mine_tiles:='{}'::smallint[];
-  if g.safe_reveals=25-g.mine_count then update public.mines_games set status='cashed_out',finished_at=now() where id=g.id;game_status:='cashed_out';end if;
+  -- Keep the game active until cashout so the final safe tile can still be paid out.
  end if;
  return next;
 end; $$;
@@ -90,7 +91,7 @@ begin
  v_mult:=falcon_mines_multiplier(g.mine_count,g.safe_reveals);
  v_payout:=floor(g.stake_value_kopecks*v_mult)::bigint;
  select id,name,image_url,market_price_kopecks into v_item from public.items
- where active and skinsflow_game='cs2' and skinsflow_item_id is not null and market_price_kopecks>0
+ where active and skinsflow_game='cs2' and skinsflow_item_id is not null and market_price_kopecks between floor(v_payout*0.85) and ceil(v_payout*1.15)
  order by abs(market_price_kopecks-v_payout),market_price_kopecks desc limit 1;
  if not found then raise exception 'Нет подходящего скина для выплаты'; end if;
  insert into public.inventory(steam_id,item_id,source,status) values(p_steam_id,v_item.id,'mines','available') returning id into v_award;
