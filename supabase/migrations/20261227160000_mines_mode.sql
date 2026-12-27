@@ -50,7 +50,7 @@ begin
   if v_value<1000 then raise exception 'Минимальная ставка — 10 ₽'; end if;
   update public.inventory set status='consumed' where id=p_inventory_id and steam_id=p_steam_id and status='available';
   if not found then raise exception 'Скин уже использован'; end if;
-  select balance_kopecks into v_balance from public.profiles where steam_id=p_steam_id;
+  select prof.balance_kopecks into v_balance from public.profiles as prof where prof.steam_id=p_steam_id;
  else raise exception 'Invalid stake kind'; end if;
  select array_agg(tile::smallint order by random()) into v_tiles from generate_series(0,24) tile;
  insert into public.mines_games(steam_id,mine_count,mine_tiles,stake_kind,stake_inventory_id,stake_value_kopecks)
@@ -75,7 +75,7 @@ begin
   game_status:='lost';safe_reveals:=g.safe_reveals;multiplier:=public.falcon_mines_multiplier(g.mine_count,g.safe_reveals);hit_mine:=true;mine_tiles:=g.mine_tiles;
  else
   update public.mines_games as mg set revealed_tiles=array_append(mg.revealed_tiles,p_tile::smallint),safe_reveals=mg.safe_reveals+1 where mg.id=g.id returning mg.* into g;
-  game_status:='active';safe_reveals:=g.safe_reveals;multiplier:=falcon_mines_multiplier(g.mine_count,g.safe_reveals);hit_mine:=false;mine_tiles:='{}'::smallint[];
+  game_status:='active';safe_reveals:=g.safe_reveals;multiplier:=public.falcon_mines_multiplier(g.mine_count,g.safe_reveals);hit_mine:=false;mine_tiles:='{}'::smallint[];
   -- Keep the game active until cashout so the final safe tile can still be paid out.
  end if;
  return next;
@@ -88,7 +88,7 @@ declare g public.mines_games%rowtype; v_mult numeric; v_payout bigint; v_item re
 begin
  select * into g from public.mines_games where id=p_game_id and steam_id=p_steam_id for update;
  if not found or g.status<>'active' or g.safe_reveals<1 then raise exception 'Нечего забирать'; end if;
- v_mult:=falcon_mines_multiplier(g.mine_count,g.safe_reveals);
+ v_mult:=public.falcon_mines_multiplier(g.mine_count,g.safe_reveals);
  v_payout:=floor(g.stake_value_kopecks*v_mult)::bigint;
  select id,name,image_url,market_price_kopecks into v_item from public.items
  where active and skinsflow_game='cs2' and skinsflow_item_id is not null and market_price_kopecks between floor(v_payout*0.85) and ceil(v_payout*1.15)
