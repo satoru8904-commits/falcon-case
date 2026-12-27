@@ -67,23 +67,45 @@ module.exports=async function(req,res){
    const market=await skinsflow("/market/items?game=cs2");
    const marketRows=Array.isArray(market.data&&market.data.data)?market.data.data:[];
    if(!marketRows.length)throw new Error("SkinsFlow returned an empty CS2 price list");
-   const prices=new Map(),marketItems=[];
+   const prices=new Map();
+   const maxPriceRub=2000000,usdToRub=82.5556,maxPriceUsd=maxPriceRub/usdToRub;
    for(const row of marketRows){
-    const name=String(row.name||row.market_hash_name||"").trim(),price=Number(row.price_usd),itemId=Number(row.item_id);
-    if(name&&Number.isFinite(price)&&price>0)prices.set(name.toLowerCase(),{name,price_usd:price});
-    if(name&&Number.isSafeInteger(itemId)&&itemId>0&&Number.isFinite(price)&&price>0){
-     marketItems.push({skinsflow_game:"cs2",skinsflow_item_id:itemId,name:name.slice(0,200),skinsflow_price_usd:price,skinsflow_synced_at:new Date().toISOString(),market_price_kopecks:Math.max(1,Math.round(price*82.5556*100)),active:true});
-    }
+    const name=String(row.name||row.market_hash_name||"").trim(),price=Number(row.price_usd);
+    if(name&&Number.isFinite(price)&&price>0&&price*usdToRub<=maxPriceRub)prices.set(name.toLowerCase(),{name,price_usd:price});
    }
    const local=await db("items?select=id,name,skinsflow_item_id,skinsflow_game&skinsflow_game=eq.cs2&limit=10000");
    const knownIds=new Set((local||[]).map(x=>Number(x.skinsflow_item_id)).filter(Number.isSafeInteger));
-   const newItems=marketItems.filter(x=>!knownIds.has(x.skinsflow_item_id));
-   // Resolve images for newly discovered market items from the same public CS2
-   // icon catalog used for the earlier database backfill. Never guess unrelated art.
+   const normalizeExactName=value=>String(value||"").normalize("NFKC").toLowerCase().trim();
+   const knownNames=new Set((local||[]).map(x=>normalizeExactName(x.name)).filter(Boolean));
+   // /market/items is a grouped price feed and does not contain item_id.
+   // Resolve real purchasable offers by exact market hash name (100 names/request).
+   // Work in small bounded batches so hourly refreshes steadily cover the full market.
+   const missingNames=[],seenNames=new Set();
+   for(const row of marketRows){
+    const name=String(row.name||row.market_hash_name||"").trim(),price=Number(row.price_usd),key=normalizeExactName(name);
+    if(!name||!key||!Number.isFinite(price)||price<=0||price*usdToRub<10||price*usdToRub>maxPriceRub||knownNames.has(key)||seenNames.has(key))continue;
+    seenNames.add(key);missingNames.push(name);
+    if(missingNames.length>=200)break;
+   }
+   const offers=[];
+   for(let offset=0;offset<missingNames.length;offset+=100){
+    const q=new URLSearchParams({game:"cs2"});
+    for(const name of missingNames.slice(offset,offset+100))q.append("names[]",name);
+    const result=await skinsflow("/market/search?"+q.toString());
+    for(const offer of Array.isArray(result.data&&result.data.data)?result.data.data:[])offers.push(offer);
+   }
+   const bestByName=new Map();
+   for(const offer of offers){
+    const name=String(offer.name||"").trim(),key=normalizeExactName(name),price=Number(offer.price_usd),itemId=Number(offer.item_id);
+    if(!key||knownNames.has(key)||!Number.isSafeInteger(itemId)||itemId<=0||!Number.isFinite(price)||price<=0||price*usdToRub<10||price*usdToRub>maxPriceRub||knownIds.has(itemId))continue;
+    const previous=bestByName.get(key);
+    if(!previous||price<previous.skinsflow_price_usd)bestByName.set(key,{skinsflow_game:"cs2",skinsflow_item_id:itemId,name:name.slice(0,200),skinsflow_price_usd:price,skinsflow_synced_at:new Date().toISOString(),market_price_kopecks:Math.max(1,Math.round(price*usdToRub*100)),active:true});
+   }
+   const newItems=Array.from(bestByName.values());
+   // A new catalog row is eligible only when its own item-name match produced an HTTPS image.
    const imageResult=await attachNewSkinImages(newItems);
-   // Upsert the complete market feed; image_url is present only when an exact or
-   // wear-normalized catalog match exists, so existing images are never overwritten.
-   if(marketItems.length)await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(marketItems),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
+   const verifiedItems=newItems.filter(item=>typeof item.image_url==="string"&&item.image_url.startsWith("https://"));
+   if(verifiedItems.length)await db("items?on_conflict=skinsflow_game,skinsflow_item_id",{method:"POST",body:JSON.stringify(verifiedItems),headers:{Prefer:"resolution=merge-duplicates,return=minimal"}});
    const updates=[];
    for(const item of local||[]){
     const p=prices.get(String(item.name||"").trim().toLowerCase());
@@ -94,7 +116,7 @@ module.exports=async function(req,res){
     const result=await db("rpc/refresh_item_market_prices",{method:"POST",body:JSON.stringify({p_items:updates,p_usd_to_rub:82.5556})});
     updated=Number(result)||updates.length;
    }
-   return json(res,200,{updated,added:newItems.length,images_added:imageResult.matched,image_lookup_failed:imageResult.failed,market_items:prices.size,matched:updates.length,mode:market.mode,market_updated_at:market.data.updated_at||null});
+   return json(res,200,{updated,added:verifiedItems.length,images_added:imageResult.matched,image_lookup_failed:imageResult.failed,market_items:prices.size,matched:updates.length,mode:market.mode,market_updated_at:market.data.updated_at||null});
   }catch(error){console.error("SkinsFlow price refresh:",error);return json(res,error.status||502,{error:error.code||"price_refresh_failed",message:error.message})}
  }
  if(path==="purchases"){
