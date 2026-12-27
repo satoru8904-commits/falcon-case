@@ -36,11 +36,11 @@ begin
  if p_steam_id !~ '^[0-9]{17}$' or p_mines<1 or p_mines>24 then raise exception 'Invalid game settings'; end if;
  if p_stake_kind='balance' then
   if p_inventory_id is not null or p_balance_kopecks is null or p_balance_kopecks<1000 then raise exception 'Минимальная ставка — 10 ₽'; end if;
-  select balance_kopecks into v_balance from public.profiles where steam_id=p_steam_id for update;
+  select prof.balance_kopecks into v_balance from public.profiles as prof where prof.steam_id=p_steam_id for update;
   if not found or v_balance<p_balance_kopecks then raise exception 'Недостаточно средств';
   end if;
   v_value:=p_balance_kopecks;
-  update public.profiles set balance_kopecks=balance_kopecks-p_balance_kopecks where steam_id=p_steam_id returning balance_kopecks into balance_kopecks;
+  update public.profiles as prof set balance_kopecks=prof.balance_kopecks-p_balance_kopecks where prof.steam_id=p_steam_id returning prof.balance_kopecks into balance_kopecks;
   insert into public.wallet_transactions(steam_id,amount_kopecks,kind,reference) values(p_steam_id,-v_value,'mines_stake','mines:new');
  elsif p_stake_kind='skin' then
   if p_inventory_id is null or coalesce(p_balance_kopecks,0)<>0 then raise exception 'Выбери один скин для ставки'; end if;
@@ -56,7 +56,7 @@ begin
  insert into public.mines_games(steam_id,mine_count,mine_tiles,stake_kind,stake_inventory_id,stake_value_kopecks)
  values(p_steam_id,p_mines,v_tiles[1:p_mines],p_stake_kind,p_inventory_id,v_value) returning id into game_id;
  stake_value_kopecks:=v_value;
- if p_stake_kind='skin' then select profiles.balance_kopecks into balance_kopecks from public.profiles where steam_id=p_steam_id; end if;
+ if p_stake_kind='skin' then select prof.balance_kopecks into balance_kopecks from public.profiles as prof where prof.steam_id=p_steam_id; end if;
  return next;
 end; $$;
 
@@ -71,10 +71,10 @@ begin
  if p_tile=any(g.revealed_tiles) then raise exception 'Клетка уже открыта'; end if;
  v_hit:=p_tile=any(g.mine_tiles);
  if v_hit then
-  update public.mines_games set revealed_tiles=array_append(revealed_tiles,p_tile::smallint),status='lost',finished_at=now() where id=g.id;
+  update public.mines_games as mg set revealed_tiles=array_append(mg.revealed_tiles,p_tile::smallint),status='lost',finished_at=now() where mg.id=g.id;
   game_status:='lost';safe_reveals:=g.safe_reveals;multiplier:=public.falcon_mines_multiplier(g.mine_count,g.safe_reveals);hit_mine:=true;mine_tiles:=g.mine_tiles;
  else
-  update public.mines_games set revealed_tiles=array_append(revealed_tiles,p_tile::smallint),safe_reveals=safe_reveals+1 where id=g.id returning * into g;
+  update public.mines_games as mg set revealed_tiles=array_append(mg.revealed_tiles,p_tile::smallint),safe_reveals=mg.safe_reveals+1 where mg.id=g.id returning mg.* into g;
   game_status:='active';safe_reveals:=g.safe_reveals;multiplier:=falcon_mines_multiplier(g.mine_count,g.safe_reveals);hit_mine:=false;mine_tiles:='{}'::smallint[];
   -- Keep the game active until cashout so the final safe tile can still be paid out.
  end if;
@@ -96,7 +96,7 @@ begin
  if not found then raise exception 'Нет подходящего скина для выплаты'; end if;
  insert into public.inventory(steam_id,item_id,source,status) values(p_steam_id,v_item.id,'mines','available') returning id into v_award;
  update public.mines_games set status='cashed_out',payout_inventory_id=v_award,payout_value_kopecks=v_payout,finished_at=now() where id=g.id;
- select balance_kopecks into balance_kopecks from public.profiles where steam_id=p_steam_id;
+ select prof.balance_kopecks into balance_kopecks from public.profiles as prof where prof.steam_id=p_steam_id;
  game_status:='cashed_out';safe_reveals:=g.safe_reveals;multiplier:=v_mult;payout_value_kopecks:=v_payout;awarded_inventory_id:=v_award;item_name:=v_item.name;item_image_url:=v_item.image_url;item_value_kopecks:=v_item.market_price_kopecks;
  return next;
 end; $$;
