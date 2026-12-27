@@ -17,7 +17,7 @@ function normalizeSkinName(value){
 function uniqueNamePriceRows(rows){
  const selected=new Map();
  for(const row of rows||[]){
-  const name=String(row.name||"").normalize("NFKC").trim().toLowerCase().replace(/\\s+/g," ");
+  const name=String(row.name||"").normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
   const price=Number(row.market_price_kopecks);
   if(!name||!Number.isFinite(price))continue;
   const old=selected.get(name);
@@ -41,7 +41,7 @@ async function loadSkinImageCatalog(){
       if(!image)continue;
       const keys=[row.name,row.market_hash_name].filter(Boolean);
       for(const key of keys){
-       const exact=String(key||"").normalize("NFKC").toLowerCase().replace(/\\s+/g," ").trim();
+       const exact=String(key||"").normalize("NFKC").toLowerCase().replace(/\s+/g," ").trim();
        const normalized=normalizeSkinName(key);
        if(exact&&!map.has("exact:"+exact))map.set("exact:"+exact,image);
        if(normalized&&!map.has("base:"+normalized))map.set("base:"+normalized,image);
@@ -158,14 +158,14 @@ async function catalog(req,res){
   const imageMap=await loadSkinImageCatalog();
   const imageOffers=offers.map(x=>{
    const supplied=[x.image_url,x.image,x.icon_url,x.icon].find(v=>typeof v==="string"&&v.startsWith("https://"));
-   const exact=String(x.name||"").normalize("NFKC").toLowerCase().replace(/\\s+/g," ").trim();
+   const exact=String(x.name||"").normalize("NFKC").toLowerCase().replace(/\s+/g," ").trim();
    const image=supplied||imageMap.get("exact:"+exact)||imageMap.get("base:"+normalizeSkinName(x.name));
    return image?{...x,image_url:image}:null;
   }).filter(Boolean);
-  const existingNames=new Set((cachedRows||[]).map(x=>String(x.name||"").normalize("NFKC").trim().toLowerCase().replace(/\\s+/g," ")));
+  const existingNames=new Set((cachedRows||[]).map(x=>String(x.name||"").normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ")));
   const bestByName=new Map();
   for(const x of imageOffers){
-   const key=String(x.name||"").normalize("NFKC").trim().toLowerCase().replace(/\\s+/g," ");
+   const key=String(x.name||"").normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ");
    const old=bestByName.get(key);
    if(!old||Number(x.market_price_kopecks)<Number(old.market_price_kopecks))bestByName.set(key,x);
   }
@@ -188,7 +188,7 @@ async function catalog(req,res){
  if(missingImages.length){
   const imageMap=await loadSkinImageCatalog();
   await Promise.all(missingImages.map(async row=>{
-   const exact=String(row.name||"").normalize("NFKC").toLowerCase().replace(/\\s+/g," ").trim();\n   const image=imageMap.get("exact:"+exact)||imageMap.get("base:"+normalizeSkinName(row.name));
+   const exact=String(row.name||"").normalize("NFKC").toLowerCase().replace(/\s+/g," ").trim();\n   const image=imageMap.get("exact:"+exact)||imageMap.get("base:"+normalizeSkinName(row.name));
    if(!image)return;
    await db("items?id=eq."+encodeURIComponent(row.id),{method:"PATCH",body:JSON.stringify({image_url:image}),headers:{Prefer:"return=minimal"}});
    row.image_url=image;
