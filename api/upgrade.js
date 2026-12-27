@@ -188,7 +188,8 @@ async function catalog(req,res){
  if(missingImages.length){
   const imageMap=await loadSkinImageCatalog();
   await Promise.all(missingImages.map(async row=>{
-   const exact=String(row.name||"").normalize("NFKC").toLowerCase().replace(/\s+/g," ").trim();\n   const image=imageMap.get("exact:"+exact)||imageMap.get("base:"+normalizeSkinName(row.name));
+   const exact=String(row.name||"").normalize("NFKC").toLowerCase().replace(/\s+/g," ").trim();
+   const image=imageMap.get("exact:"+exact)||imageMap.get("base:"+normalizeSkinName(row.name));
    if(!image)return;
    await db("items?id=eq."+encodeURIComponent(row.id),{method:"PATCH",body:JSON.stringify({image_url:image}),headers:{Prefer:"return=minimal"}});
    row.image_url=image;
