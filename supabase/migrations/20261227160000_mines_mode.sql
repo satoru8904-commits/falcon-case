@@ -35,7 +35,7 @@ declare v_value bigint; v_balance bigint; v_tiles smallint[];
 begin
  if p_steam_id !~ '^[0-9]{17}$' or p_mines<1 or p_mines>24 then raise exception 'Invalid game settings'; end if;
  if p_stake_kind='balance' then
-  if p_inventory_id is not null or p_balance_kopecks<1000 then raise exception 'Минимальная ставка — 10 ₽'; end if;
+  if p_inventory_id is not null or p_balance_kopecks is null or p_balance_kopecks<1000 then raise exception 'Минимальная ставка — 10 ₽'; end if;
   select balance_kopecks into v_balance from public.profiles where steam_id=p_steam_id for update;
   if not found or v_balance<p_balance_kopecks then raise exception 'Недостаточно средств';
   end if;
