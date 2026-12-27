@@ -21,8 +21,22 @@ $("balanceTab").onclick=()=>{if(game)return;stakeKind="balance";$("balanceTab").
 $("skinTab").onclick=()=>{if(game)return;stakeKind="skin";$("skinTab").classList.add("selected");$("balanceTab").classList.remove("selected");$("balanceField").hidden=true;$("skinField").hidden=false};
 $("skin").onchange=()=>{const o=$("skin").selectedOptions[0];stakeValue=Number(o&&o.dataset.value||0);updateStats()};
 async function start(){if(busy||game)return;mineCount=Number($("mineCount").value);let body={mineCount,stakeKind,balanceKopecks:0,inventoryId:null};if(stakeKind==="balance"){const v=Number($("balance").value);if(!Number.isFinite(v)||v<10)return say("Минимальная ставка — 10 ₽.",true);body.balanceKopecks=Math.round(v*100);stakeValue=body.balanceKopecks}else{const o=$("skin").selectedOptions[0];if(!$("skin").value)return say("Выбери скин для ставки.",true);body.inventoryId=Number($("skin").value);stakeValue=Number(o.dataset.value)}busy=true;$("start").disabled=true;try{const d=await api("mines-start",body);game=d.game.game_id;safe=0;revealed.clear();mineTiles=[];$("mineCount").disabled=true;$("balance").disabled=true;$("skin").disabled=true;$("balanceTab").disabled=true;$("skinTab").disabled=true;$("cashout").disabled=true;say("Игра началась. Выбирай клетку.");renderBoard();updateStats();}catch(e){say(e.message,true)}finally{busy=false;$("start").disabled=!!game}}
-async function reveal(tile){if(!game||busy||revealed.has(tile))return;busy=true;renderBoard();try{const d=await api("mines-reveal",{gameId:game,tile});const r=d.result;revealed.add(tile);safe=Number(r.safe_reveals||0);if(r.hit_mine){mineTiles=(r.mine_tiles||[]).map(Number);renderBoard();$("cashout").disabled=true;say("Мина! Раунд проигран. Ставка потеряна.",true);game=null;finishUi();await loadHistory()}else{renderBoard();updateStats();$("cashout").disabled=safe<1;say("Безопасно! Коэффициент вырос — можешь продолжить или забрать скин.");}}catch(e){say(e.message,true)}finally{busy=false;renderBoard()}}
+async function reveal(tile){if(!game||busy||revealed.has(tile))return;busy=true;renderBoard();try{const d=await api("mines-reveal",{gameId:game,tile});const r=d.result;revealed.add(tile);safe=Number(r.safe_reveals||0);if(r.hit_mine){mineTiles=(r.mine_tiles||[]).map(Number);mineTiles.forEach(i=>revealed.add(i));renderBoard();$("cashout").disabled=true;say("Мина! Раунд проигран. Ставка потеряна.",true);game=null;finishUi();await loadHistory()}else{renderBoard();updateStats();$("cashout").disabled=safe<1;say("Безопасно! Коэффициент вырос — можешь продолжить или забрать скин.");}}catch(e){say(e.message,true)}finally{busy=false;renderBoard()}}
 async function cashout(){if(!game||busy||safe<1)return;busy=true;$("cashout").disabled=true;try{const d=await api("mines-cashout",{gameId:game});const r=d.result;game=null;say("Выигрыш: "+r.item_name+" · "+rub(r.item_value_kopecks)+". Скин добавлен в инвентарь.");mineTiles=[];finishUi();await loadHistory()}catch(e){say(e.message,true);$("cashout").disabled=false}finally{busy=false;renderBoard()}}
 function finishUi(){$("start").disabled=false;$("start").textContent="НОВАЯ ИГРА";$("mineCount").disabled=false;$("balance").disabled=false;$("skin").disabled=false;$("balanceTab").disabled=false;$("skinTab").disabled=false;$("cashout").disabled=true;stakeValue=0;updateStats()}
 $("start").onclick=start;$("cashout").onclick=cashout;renderBoard();updateStats();loadInventory();loadHistory();
+async function resumeGame(){
+ try{
+  const d=await api("mines-current",{},"GET"),g=d.game;if(!g)return;
+  game=g.id;mineCount=Number(g.mine_count);safe=Number(g.safe_reveals);stakeValue=Number(g.stake_value_kopecks);stakeKind=g.stake_kind;
+  revealed=new Set((g.revealed_tiles||[]).map(Number));
+  $("mineCount").value=String(mineCount);$("mineLabel").textContent=String(mineCount);
+  $("mineCount").disabled=true;$("balance").disabled=true;$("skin").disabled=true;$("balanceTab").disabled=true;$("skinTab").disabled=true;$("start").disabled=true;
+  $("cashout").disabled=safe<1;
+  if(stakeKind==="skin"){$("skinTab").click();$("skin").disabled=true;}
+  else{$("balanceTab").click();$("balance").value=(stakeValue/100).toFixed(2);}
+  renderBoard();updateStats();say("Продолжена незавершённая игра. Можешь продолжить или забрать выигрыш.");
+ }catch(e){say(e.message,true);}
+}
+resumeGame();
 </script></body></html>
