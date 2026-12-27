@@ -11,6 +11,26 @@ function readUsdPrice(x){
 
 
 const skinCatalogCache={promise:null};
+// The catalog is identical for every visitor. Reuse the DB snapshot briefly on
+// warm Vercel instances so opening Upgrade does not re-read all catalog pages.
+const upgradeCatalogCache={rows:null,expiresAt:0,promise:null};
+async function loadUpgradeCatalogRows(cacheQuery){
+ if(upgradeCatalogCache.rows&&upgradeCatalogCache.expiresAt>Date.now())return upgradeCatalogCache.rows;
+ if(!upgradeCatalogCache.promise){
+  upgradeCatalogCache.promise=(async()=>{
+   const rows=[];let offset=0,page;
+   do{
+    page=await db(cacheQuery,{headers:{Range:offset+"-"+(offset+999),"Range-Unit":"items"}});
+    if(Array.isArray(page)&&page.length)rows.push(...page);
+    offset+=1000;
+   }while(Array.isArray(page)&&page.length===1000&&offset<20000);
+   upgradeCatalogCache.rows=rows;
+   upgradeCatalogCache.expiresAt=Date.now()+60*1000;
+   return rows;
+  })().finally(()=>{upgradeCatalogCache.promise=null;});
+ }
+ return upgradeCatalogCache.promise;
+}
 function normalizeSkinName(value){
  return String(value||"").normalize("NFKC").toLowerCase().replace(/^★\s*/,"").replace(/^stattrak™?\s*/,"").replace(/^souvenir\s*/,"").replace(/\s*\((factory new|minimal wear|field-tested|well-worn|battle-scarred)\)$/i,"").replace(/\s+/g," ").trim();
 }
@@ -110,15 +130,10 @@ async function catalog(req,res){
   db("inventory?steam_id=eq."+encodeURIComponent(session.steamId)+"&status=eq.available&select=id,created_at,item:items!inner(id,name,image_url,market_price_kopecks,skinsflow_game)&item.skinsflow_game=eq.cs2&order=created_at.desc")
  ]);
  if(!profile||!profile[0])return json(res,404,{error:"Profile not found"});
- const cacheQuery="items?skinsflow_game=eq.cs2&active=eq.true&market_price_kopecks=gte."+Math.round(minRub*100)+"&market_price_kopecks=lte."+Math.round(maxRub*100)+"&select=id,name,image_url,market_price_kopecks,skinsflow_price_usd,skinsflow_item_id,skinsflow_synced_at&order=market_price_kopecks.asc";
+ const cacheQuery="items?skinsflow_game=eq.cs2&active=eq.true&market_price_kopecks=gte."+Math.round(minRub*100)+"&market_price_kopecks=lte."+Math.round(maxRub*100)+"&select=id,name,image_url,market_price_kopecks,skinsflow_synced_at&order=market_price_kopecks.asc";
  // Load persisted rows in bounded 1000-row pages before rendering the market.
  // This is database-only and does not wait for SkinsFlow network requests.
- let cachedRows=[],cacheOffset=0,cachePage;
- do{
-  cachePage=await db(cacheQuery,{headers:{Range:cacheOffset+"-"+(cacheOffset+999),"Range-Unit":"items"}});
-  if(Array.isArray(cachePage)&&cachePage.length)cachedRows.push(...cachePage);
-  cacheOffset+=1000;
- }while(Array.isArray(cachePage)&&cachePage.length===1000&&cacheOffset<20000);
+ const cachedRows=await loadUpgradeCatalogRows(cacheQuery);
  let providerError=null,offersSynced=0,mode="cached-market";
  // Serve the persisted catalog immediately. Live market pagination here used to
  // make up to 50 sequential provider requests before returning inventory/catalog,
