@@ -133,6 +133,41 @@ async function catalog(req,res){
  const newest=items&&items.length?items.reduce((v,x)=>Math.max(v,Date.parse(x.skinsflow_synced_at||"")||0),0):0;
  return json(res,200,{balance_kopecks:Number(profile[0].balance_kopecks||0),items:items||[],inventory:inventory||[],market:{source:"SkinsFlow",images_source:"Steam Community Market",images_enabled:true,mode,count:(items||[]).length,offers_synced:offersSynced,cache_hit:hasCachedCatalog,stale:false,provider_error:null,price_min_rub:CATALOG_MIN_RUB,price_max_rub:CATALOG_MAX_RUB,updated_at:newest?new Date(newest).toISOString():null}});
 }
+
+async function mines(req,res){
+ const session=readSession(req);if(!session)return json(res,401,{error:"Steam sign-in required"});
+ const action=String((req.query&&req.query.action)||"");
+ if(action==="mines-history"){
+  if(req.method!=="GET")return json(res,405,{error:"Method not allowed"});
+  const rows=await db("mines_games?steam_id=eq."+encodeURIComponent(session.steamId)+"&select=id,mine_count,safe_reveals,stake_kind,stake_value_kopecks,status,payout_value_kopecks,created_at,finished_at&order=created_at.desc&limit=20");
+  return json(res,200,{games:rows||[]});
+ }
+ if(req.method!=="POST")return json(res,405,{error:"Method not allowed"});
+ const body=req.body||{};
+ if(action==="mines-start"){
+  const mineCount=Number(body.mineCount),stakeKind=String(body.stakeKind||""),inventoryId=body.inventoryId==null?null:Number(body.inventoryId),balance=body.balanceKopecks==null?0:Number(body.balanceKopecks);
+  if(!Number.isInteger(mineCount)||mineCount<1||mineCount>24||!["balance","skin"].includes(stakeKind)||!Number.isSafeInteger(balance)||balance<0||(inventoryId!==null&&(!Number.isSafeInteger(inventoryId)||inventoryId<1)))return json(res,400,{error:"Проверь ставку и количество мин"});
+  const rows=await db("rpc/falcon_mines_start",{method:"POST",body:JSON.stringify({p_steam_id:session.steamId,p_mines:mineCount,p_stake_kind:stakeKind,p_inventory_id:inventoryId,p_balance_kopecks:balance})});
+  if(!rows||!rows[0])return json(res,502,{error:"Не удалось начать игру"});
+  return json(res,200,{game:rows[0]});
+ }
+ if(action==="mines-reveal"){
+  const gameId=String(body.gameId||""),tile=Number(body.tile);
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(gameId)||!Number.isInteger(tile)||tile<0||tile>24)return json(res,400,{error:"Некорректная клетка"});
+  const rows=await db("rpc/falcon_mines_reveal",{method:"POST",body:JSON.stringify({p_steam_id:session.steamId,p_game_id:gameId,p_tile:tile})});
+  if(!rows||!rows[0])return json(res,502,{error:"Не удалось открыть клетку"});
+  return json(res,200,{result:rows[0]});
+ }
+ if(action==="mines-cashout"){
+  const gameId=String(body.gameId||"");
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(gameId))return json(res,400,{error:"Некорректная игра"});
+  const rows=await db("rpc/falcon_mines_cashout",{method:"POST",body:JSON.stringify({p_steam_id:session.steamId,p_game_id:gameId})});
+  if(!rows||!rows[0])return json(res,502,{error:"Не удалось забрать выигрыш"});
+  return json(res,200,{result:rows[0]});
+ }
+ return json(res,404,{error:"Unknown Mines action"});
+}
+
 async function attempt(req,res){
  if(req.method!=="POST")return json(res,405,{error:"Method not allowed"});
  const session=readSession(req);if(!session)return json(res,401,{error:"Steam sign-in required"});
@@ -161,6 +196,9 @@ async function attempt(req,res){
  return json(res,200,{upgrade,awarded_inventory:awardedInventory,wheel});
 }
 module.exports=async function(req,res){
+ const requestedAction=(req.query&&req.query.action)||String(req.url||"").split("?")[0].split("/").filter(Boolean).pop();
+ if(String(requestedAction).startsWith("mines-")){try{return await mines(req,res);}catch(e){const m=String(e&&e.message||"");console.error("Mines:",e);return json(res,400,{error:m.includes("Недостаточно")||m.includes("Минимальная")||m.includes("Скин")||m.includes("Нечего")||m.includes("Игра")||m.includes("клетка")?m:"Mines request failed. Refresh and try again."});}}
+
  const action=(req.query&&req.query.action)||String(req.url||"").split("?")[0].split("/").filter(Boolean).pop();
  try{
   if(action==="catalog")return await catalog(req,res);
