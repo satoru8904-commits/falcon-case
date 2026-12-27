@@ -116,7 +116,7 @@ module.exports=async function(req,res){
     const result=await db("rpc/refresh_item_market_prices",{method:"POST",body:JSON.stringify({p_items:updates,p_usd_to_rub:82.5556})});
     updated=Number(result)||updates.length;
    }
-   return json(res,200,{updated,added:newItems.length,images_added:imageResult.matched,image_lookup_failed:imageResult.failed,market_items:prices.size,matched:updates.length,mode:market.mode,market_updated_at:market.data.updated_at||null});
+   return json(res,200,{updated,added:verifiedItems.length,images_added:imageResult.matched,image_lookup_failed:imageResult.failed,market_items:prices.size,matched:updates.length,mode:market.mode,market_updated_at:market.data.updated_at||null});
   }catch(error){console.error("SkinsFlow price refresh:",error);return json(res,error.status||502,{error:error.code||"price_refresh_failed",message:error.message})}
  }
  if(path==="purchases"){
