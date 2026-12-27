@@ -33,8 +33,8 @@ async function resumeGame(){
   $("mineCount").value=String(mineCount);$("mineLabel").textContent=String(mineCount);
   $("mineCount").disabled=true;$("balance").disabled=true;$("skin").disabled=true;$("balanceTab").disabled=true;$("skinTab").disabled=true;$("start").disabled=true;
   $("cashout").disabled=safe<1;
-  if(stakeKind==="skin"){$("skinTab").click();$("skin").disabled=true;}
-  else{$("balanceTab").click();$("balance").value=(stakeValue/100).toFixed(2);}
+  if(stakeKind==="skin"){$("skinTab").classList.add("selected");$("balanceTab").classList.remove("selected");$("balanceField").hidden=true;$("skinField").hidden=false;}
+  else{$("balanceTab").classList.add("selected");$("skinTab").classList.remove("selected");$("balanceField").hidden=false;$("skinField").hidden=true;$("balance").value=(stakeValue/100).toFixed(2);}
   renderBoard();updateStats();say("Продолжена незавершённая игра. Можешь продолжить или забрать выигрыш.");
  }catch(e){say(e.message,true);}
 }
