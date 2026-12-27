@@ -77,15 +77,31 @@ module.exports=async function(req,res){
    const knownIds=new Set((local||[]).map(x=>Number(x.skinsflow_item_id)).filter(Number.isSafeInteger));
    const normalizeExactName=value=>String(value||"").normalize("NFKC").toLowerCase().trim();
    const knownNames=new Set((local||[]).map(x=>normalizeExactName(x.name)).filter(Boolean));
-   // /market/items is a grouped price feed and does not contain item_id.
-   // Resolve real purchasable offers by exact market hash name (100 names/request).
-   // Work in small bounded batches so hourly refreshes steadily cover the full market.
+   // Prioritize expensive live offers first: /market/items is grouped and ordered
+   // by source defaults, so it can hide rare high-value items beyond the first batch.
    const missingNames=[],seenNames=new Set();
-   for(const row of marketRows){
-    const name=String(row.name||row.market_hash_name||"").trim(),price=Number(row.price_usd),key=normalizeExactName(name);
-    if(!name||!key||!Number.isFinite(price)||price<=0||price*usdToRub<10||price*usdToRub>maxPriceRub||knownNames.has(key)||seenNames.has(key))continue;
-    seenNames.add(key);missingNames.push(name);
+   const addCandidate=(name,priceUsd)=>{
+    const key=normalizeExactName(name),price=Number(priceUsd);
+    if(!name||!key||!Number.isFinite(price)||price<=0||price*usdToRub<10||price*usdToRub>maxPriceRub||knownNames.has(key)||seenNames.has(key))return;
+    seenNames.add(key);missingNames.push(String(name).trim());
+   };
+   // Scan descending live offers from $300 up to the configured RUB ceiling.
+   // Cursor paging is bounded; each cycle still imports at most 200 new names.
+   let highCursor=null;
+   for(let page=0;page<4&&missingNames.length<200;page++){
+    const q=new URLSearchParams({game:"cs2",price_from:"300",price_to:String(maxPriceUsd),sort_by:"-price"});
+    if(highCursor)q.set("cursor",highCursor);
+    const result=await skinsflow("/market/search?"+q.toString());
+    const rows=Array.isArray(result.data&&result.data.data)?result.data.data:[];
+    for(const offer of rows)addCandidate(String(offer.name||""),offer.price_usd);
+    highCursor=result.data&&result.data.next_cursor||null;
+    if(!highCursor||!rows.length)break;
+   }
+   // Fill remaining slots with the highest-priced names from the grouped feed.
+   const sortedMarketRows=[...marketRows].sort((a,b)=>Number(b.price_usd||0)-Number(a.price_usd||0));
+   for(const row of sortedMarketRows){
     if(missingNames.length>=200)break;
+    addCandidate(String(row.name||row.market_hash_name||""),row.price_usd);
    }
    const offers=[];
    for(let offset=0;offset<missingNames.length;offset+=100){
